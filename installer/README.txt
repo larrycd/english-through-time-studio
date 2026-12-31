@@ -1,4 +1,4 @@
-English Through Time Studio 1.1.0 - by Larry Dalton
+English Through Time Studio 1.1.1 - by Larry Dalton
 
 Translate between today's English and three older stages of the language:
 Early Modern English (Shakespeare, the King James Bible), Middle English (Chaucer, Wycliffe)
@@ -14,7 +14,9 @@ and Old English (Aelfric, Beowulf).
   "how English is your English" meter, the Great Vowel Shift spoken stage by stage, Scots and Yola,
   Cockney rhyming slang, Polari, thieves' cant and convict flash, how Australian English formed,
   the Shavian and Deseret alphabets, Webster's and the 1906 simplified spelling, and Basic English
-- Self-test page (138 checks)
+- New in 1.1.1: every variety in the main translator, Dictionary, Write (Shavian and Deseret),
+  Examples and Pronounce (Scots voice); about 1,500 slang entries including back slang
+- Self-test page (169 checks)
 
 Install: extract this folder, then double-click Install.cmd.
 The studio installs for your Windows account only (no administrator rights), runs at http://localhost:8772/

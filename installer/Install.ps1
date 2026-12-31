@@ -12,7 +12,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Port = 8772
-$Version = '1.1.0'
+$Version = '1.1.1'
 $ResultFile = Join-Path $env:TEMP 'EnglishThroughTimeStudio-install-result.txt'
 if (-not $Source) { $Source = Join-Path $PSScriptRoot 'payload' }
 $App = Join-Path $env:LOCALAPPDATA 'EnglishThroughTimeStudio'
@@ -136,7 +136,7 @@ try {
     if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'Windows PowerShell 5.1 or later is required.' }
     $files = @('server.ps1', 'app\index.html', 'app\icon.svg',
         'app\js\data.js', 'app\js\translate.js', 'app\js\pron.js', 'app\js\render.js', 'app\js\ui.js', 'app\js\lore.js', 'app\js\lore_ui.js',
-        'app\data\parts.json', 'app\data\align.json', 'app\data\parallel.json', 'app\data\heldout.json', 'app\data\eval.json', 'app\data\cmu.tsv', 'app\data\glyphs.json', 'app\data\origins.json', 'app\data\anglish.json', 'app\data\dialects.json', 'app\data\basic850.json',
+        'app\data\parts.json', 'app\data\align.json', 'app\data\parallel.json', 'app\data\heldout.json', 'app\data\eval.json', 'app\data\cmu.tsv', 'app\data\glyphs.json', 'app\data\origins.json', 'app\data\anglish.json', 'app\data\dialects.json', 'app\data\basic850.json', 'app\data\slang.json', 'app\fonts\ETSH.ttf', 'app\fonts\ETDE.ttf',
         'app\fonts\ETCA.ttf', 'app\fonts\ETFE.ttf', 'app\fonts\ETBL.ttf', 'app\fonts\ETUN.ttf', 'app\fonts\ETRU.ttf',
         'app\vendor\hb.js', 'app\vendor\hb.wasm', 'app\vendor\hbjs.js', 'app\vendor\espeak-ng.js', 'app\vendor\espeak-ng.wasm.part1', 'app\vendor\espeak-ng.wasm.part2',
         'app\licenses\Wiktionary-CC-BY-SA-4.0.txt', 'app\licenses\eSpeak-NG-GPL-3.0.txt')
