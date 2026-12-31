@@ -3,7 +3,8 @@
 **by Larry Dalton**
 
 Translate between today's English and three older stages of the language, write them in period scripts, look
-words up, read real texts side by side and hear them spoken. Everything runs on your own Windows computer at
+words up, read real texts side by side and hear them spoken. New in 1.1: Anglish, word family trees, the Great Vowel
+Shift, Scots and Yola, secret slang, Australian English, spelling-reform alphabets and Basic English. Everything runs on your own Windows computer at
 `http://localhost:8772/`; nothing you type leaves the machine.
 
 ![English Through Time Studio](infographics/English-Through-Time-Studio-How-It-Works.png)
@@ -13,6 +14,35 @@ words up, read real texts side by side and hear them spoken. Everything runs on 
 | Old English | c. 450-1150 | classical West Saxon dictionary forms (Ælfric, c. 1000), with editors' marks ā ċ ġ |
 | Middle English | c. 1150-1500 | London English of the late 1300s, spelled as in the Wycliffe Bible |
 | Early Modern English | c. 1500-1700 | Shakespeare and the King James Bible: thou/thee, -est and -eth, no "do" |
+
+## New in 1.1: where English words came from, and the Englishes it nearly became
+
+| | |
+|---|---|
+| ![Anglish](docs/images/anglish.png) | ![Word family tree](docs/images/tree.png) |
+| ![Great Vowel Shift](docs/images/shift.png) | ![Vowel chart](docs/images/chart.png) |
+| ![Scots](docs/images/scots.png) | ![Shavian](docs/images/shavian.png) |
+
+- **Anglish**: English with only Germanic words ("government" becomes leadership, "science" lore), using the Anglish
+  Moot's wordbook (attested words first, coined words if you allow them), with a before-and-after "how Germanic" meter
+  and famous Anglish from William Barnes and Poul Anderson
+- **Word origins**: 22,000 modern words traced through Middle and Old English, Proto-Germanic and Proto-Indo-European
+  (Wiktionary etymologies), their English relatives (father, paternal) and classical cousins, Grimm's Law worked out,
+  and any text coloured by where its words came from
+- **The Great Vowel Shift**: any word with a long vowel shown and spoken as in 1400, 1500, 1600, 1700 and today, on a
+  vowel chart
+- **Scots and Yola**: a broad Lowland Scots rendering both ways (Burns included), Yola (the lost English of Wexford)
+  matched to modern English through Middle English, and a note on Fingallian
+- **Secret slang**: Cockney rhyming slang, Polari, thieves' cant (1567-1700s) and the convicts' flash language
+  (Vaux, 1812), both ways
+- **Australian English**: Aboriginal words, convict flash and colonial coinages with first-record dates
+- **Alphabets**: Shavian and Deseret from each word's sounds, and back; Webster's American spelling; the Simplified
+  Spelling Board's 1906 list
+- **Basic English**: checks a text against Ogden's 850 words and suggests Basic ways to say the rest
+
+Honest notes: Scots, slang, Australian words, Basic English swaps and the first-choice Anglish words are the studio's
+own lists; the Yola matches go through a shared Middle English ancestor and can pick the wrong sense; the Vowel Shift
+uses a simplified textbook reconstruction.
 
 ## Translate both ways
 
@@ -66,7 +96,7 @@ just apart, so each stays a separate shape for the reader.
 
 ## Checked
 
-- Self-test page: 108 checks (50 translations, dictionary lookups, held-out accuracy recomputed live, IPA, speech,
+- Self-test page: 138 checks (50 translations, 30 for the 1.1 features, dictionary lookups, held-out accuracy recomputed live, IPA, speech,
   SVG/PNG/JPEG read-back in every script)
 - `node test/tr.js`: 51 translation cases; `node test/robust.js`: 11,085 translations in every direction without an error
 - `node test/exhaustive.js 20`: 100 real verses in all five scripts, 4 sizes, 4 styles, PNG and JPEG at 1x and 2x:
@@ -75,7 +105,7 @@ just apart, so each stays a separate shape for the reader.
 
 ## Install
 
-Download `EnglishThroughTimeStudio-Setup.exe` from Releases and run it, or unzip `EnglishThroughTimeStudio-Package.zip`
+Download `EnglishThroughTimeStudio-Setup.exe` (version 1.1.0) from Releases and run it, or unzip `EnglishThroughTimeStudio-Package.zip`
 and double-click `Install.cmd`. Installs for your Windows account only (no administrator rights), starts at sign-in
 and is verified over HTTP; a failed install restores the previous version.
 
