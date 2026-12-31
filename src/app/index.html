@@ -11,6 +11,8 @@
 @font-face { font-family: 'ETBL'; src: url('fonts/ETBL.ttf') format('truetype'); }
 @font-face { font-family: 'ETUN'; src: url('fonts/ETUN.ttf') format('truetype'); }
 @font-face { font-family: 'ETRU'; src: url('fonts/ETRU.ttf') format('truetype'); }
+@font-face { font-family: 'ETSH'; src: url('fonts/NotoSansShavian-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'ETDE'; src: url('fonts/NotoSansDeseret-Regular.ttf') format('truetype'); }
 :root { --bg:#100e0b; --panel:#1a1713; --panel2:#24201a; --line:#3a3226; --text:#f1eadb; --dim:#a69a86; --acc:#b8862f; --acc2:#e2b65c; --red:#b04030; --ok:#6fb37f; --warn:#d9a441; --bad:#e0605a; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Segoe UI", system-ui, sans-serif; }
@@ -91,6 +93,25 @@ ul.checks li::before { content:'• '; color:var(--dim); } ul.checks li.ok::befo
 .acc b { font-size:18px; color:var(--acc2); }
 .loading { color:var(--warn); }
 a { color:var(--acc2); }
+.alpha { font-family: ETSH, ETDE, ETCA, serif; font-size:30px; line-height:1.7; }
+.chip { display:inline-block; padding:1px 5px; margin:1px 0; border-radius:5px; border-bottom:3px solid transparent; }
+.legend span { display:inline-flex; align-items:center; gap:5px; margin:0 12px 4px 0; font-size:12px; color:var(--dim); }
+.legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.meter { height:22px; border-radius:6px; overflow:hidden; display:flex; border:1px solid var(--line); margin:4px 0 2px; }
+.meter > div { height:100%; }
+.tree { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.tree .n { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:5px 10px; font:17px ETCA, Georgia, serif; }
+.tree .n small { display:block; font:11px "Segoe UI", sans-serif; color:var(--dim); }
+.tree .a { color:var(--dim); font-size:12px; padding-left:18px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; }
+.cards > div { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px; }
+.cards b { color:var(--acc2); }
+.stg { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; }
+.stg > div { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px; text-align:center; }
+.stg .i { font:20px Consolas, monospace; color:#e8d7b4; margin:6px 0; }
+.stg .s { font-size:11.5px; color:var(--dim); }
+.bad { color:var(--bad); } .okc { color:var(--ok); }
+mark.out { background:#5a2a31; color:#ffd7d2; border-radius:3px; padding:0 2px; }
 footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px solid var(--line); }
 </style>
 </head>
@@ -108,6 +129,16 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
   <button data-v="dict">📚 Dictionary</button>
   <button data-v="examples">📜 Examples</button>
   <button data-v="pron">🔊 Pronounce</button>
+  <div class="hint" style="padding:8px 8px 2px">New in 1.1</div>
+  <button data-v="anglish">🌳 Anglish</button>
+  <button data-v="origins">🧬 Word origins</button>
+  <button data-v="shift">🗣 Vowel shift</button>
+  <button data-v="dialects">🏴 Scots &amp; Yola</button>
+  <button data-v="slang">🕵 Secret slang</button>
+  <button data-v="aussie">🦘 Australian English</button>
+  <button data-v="alpha">𐑖 Alphabets</button>
+  <button data-v="basic">🔤 Basic English</button>
+  <div class="hint" style="padding:8px 8px 2px"></div>
   <button data-v="read">🖼 Read image</button>
   <button data-v="test">✔ Self-test</button>
   <button data-v="about">ℹ About</button>
@@ -247,6 +278,221 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
   </section>
 </div>
 
+<!-- ================= Anglish (1.1) ================= -->
+<div class="view" id="v-anglish">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Anglish: English without the borrowed words</h2>
+        <div class="hint" style="margin-bottom:8px">Anglish keeps only words of Old English (Germanic) stock and swaps the French, Latin and Greek ones that came in after 1066 for native words: "science" becomes lore, "vocabulary" wordhoard.</div>
+        <textarea id="asrc" spellcheck="false">The government announced a new policy because the people demanded justice. Please explain the science of astronomy to the children.</textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="b p" id="ago">Make it Anglish</button>
+          <div class="seg" id="amode"></div>
+          <span class="hint">Examples:</span><select id="asample"></select>
+        </div>
+      </section>
+      <section>
+        <h2>Anglish</h2>
+        <div class="big" id="aout"></div>
+        <div class="row" style="margin-top:8px"><button class="b" id="acopy">Copy</button><span class="hint" id="astat"></span></div>
+        <h3>How Germanic is it?</h3>
+        <div id="ameter"></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>Word by word</h2>
+        <div class="legend" id="alegend"></div>
+        <table><thead><tr><th>Word</th><th>Anglish</th><th>Where the word came from</th></tr></thead><tbody id="awords"></tbody></table>
+      </section>
+      <section>
+        <h2>Famous Anglish</h2>
+        <div id="afamous"></div>
+        <div class="note">The swaps come from the Anglish Moot's English Wordbook (CC BY-SA). "Attested" words are real English words of Germanic stock, old or dialect; "coined" words were made up by Anglish writers from Old English roots. Word origins are from Wiktionary's etymologies.</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Word origins (1.1) ================= -->
+<div class="view" id="v-origins">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Word family tree</h2>
+        <div class="row"><input type="search" id="osrc" value="father" style="max-width:260px"><button class="b p" id="ogo">Trace it</button><span class="hint">Try:</span><select id="osample"><option>father</option><option>foot</option><option>hound</option><option>water</option><option>mother</option><option>sky</option><option>egg</option><option>beef</option><option>cow</option><option>people</option><option>street</option><option>sugar</option><option>kangaroo</option><option>tea</option></select></div>
+        <div id="otree"></div>
+      </section>
+      <section>
+        <h2>How English is your English?</h2>
+        <textarea id="msrc" spellcheck="false" style="min-height:80px">We shall fight on the beaches, we shall fight on the landing grounds, we shall fight in the fields and in the streets, we shall fight in the hills; we shall never surrender.</textarea>
+        <div class="row" style="margin-top:8px"><button class="b p" id="mgo">Measure</button><span class="hint">Every word is coloured by the language it came from.</span></div>
+        <div class="legend" id="mlegend"></div>
+        <div id="mout" style="font:18px/1.9 ETCA, Georgia, serif"></div>
+        <div id="mmeter"></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>Relatives</h2>
+        <div id="orel"></div>
+      </section>
+      <section>
+        <h2>Grimm's Law</h2>
+        <div class="hint">In 1822 Jacob Grimm (of the fairy tales) set out how the first Germanic speakers shifted the consonants of Proto-Indo-European, long before written records. Latin and Greek kept the old sounds, so their words line up with English ones: <i>pater</i>, <b>f</b>ather.</div>
+        <div id="ogrimm" style="margin-top:8px"></div>
+        <table style="margin-top:8px"><thead><tr><th>Indo-European</th><th>English</th><th>Latin or Greek</th><th>English word</th></tr></thead><tbody id="ogtable"></tbody></table>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Vowel shift (1.1) ================= -->
+<div class="view" id="v-shift">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>The Great Vowel Shift</h2>
+        <div class="hint" style="margin-bottom:8px">Between about 1400 and 1700 the seven long vowels of English all moved: each rose in the mouth, and the two highest became diphthongs. That is why English spelling (fixed by printers) no longer matches its sounds: "name" was once said "nah-muh", "bite" "beet", "house" "hoos".</div>
+        <div class="row"><input type="search" id="vsrc" value="name" style="max-width:240px"><button class="b p" id="vgo">Shift it</button><button class="b" id="vplay">▶ Hear all five</button><span class="hint">Try:</span><span id="vsamples"></span></div>
+        <div id="vstages"></div>
+        <audio id="vaudio" style="display:none"></audio>
+        <div class="hint" id="vstat"></div>
+      </section>
+      <section>
+        <h2>The seven long vowels</h2>
+        <table><thead><tr><th>Chaucer</th><th>c. 1500</th><th>Shakespeare</th><th>c. 1700</th><th>today</th><th>words</th></tr></thead><tbody id="vtable"></tbody></table>
+        <div class="note">A simplified, textbook reconstruction: the dates and middle stages differ between scholars and between regions. The consonants are shown as today except the ones Chaucer still said (the k of knight, the gh of night) and a final -e, which was a syllable in his day.</div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>Where in the mouth</h2>
+        <div id="vchart"></div>
+        <div class="hint">Front of the mouth on the left, back on the right; tongue high at the top, low at the bottom. The gold path is your word's vowel; the grey arrows are the whole chain shift.</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Scots & Yola (1.1) ================= -->
+<div class="view" id="v-dialects">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Scots, Yola and Fingallian</h2>
+        <div class="row"><div class="seg" id="ylang"></div><div class="seg" id="ydir"></div></div>
+        <div class="hint" id="dnote" style="margin-bottom:8px"></div>
+        <textarea id="dsrc" spellcheck="false">I do not know where my old mother went. She will come home tonight with the children.</textarea>
+        <div class="row" style="margin-top:8px"><button class="b p" id="dgo">Translate</button><span class="hint">Examples:</span><select id="dsample"></select></div>
+      </section>
+      <section>
+        <h2>Result</h2>
+        <div class="big" id="dout"></div>
+        <table style="margin-top:8px"><tbody id="dwords"></tbody></table>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2 id="dlisth">Word list</h2>
+        <input type="search" id="dfind" placeholder="find a word">
+        <div id="dlist" style="max-height:520px;overflow:auto;margin-top:8px"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Secret slang (1.1) ================= -->
+<div class="view" id="v-slang">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Secret slang</h2>
+        <div class="row"><div class="seg" id="slang"></div><div class="seg" id="sdir"></div></div>
+        <div class="hint" id="snote" style="margin-bottom:8px"></div>
+        <textarea id="ssrc" spellcheck="false">Look at my wife going up the stairs with money in her pocket.</textarea>
+        <div class="row" style="margin-top:8px"><button class="b p" id="sgo">Translate</button></div>
+      </section>
+      <section>
+        <h2>Result</h2>
+        <div class="big" id="sout"></div>
+        <table style="margin-top:8px"><tbody id="swords"></tbody></table>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2 id="slisth">Word list</h2>
+        <div id="slist" style="max-height:600px;overflow:auto"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Australian English (1.1) ================= -->
+<div class="view" id="v-aussie">
+  <section>
+    <h2>How Australian English formed</h2>
+    <div class="hint">Australian English grew from the speech of convicts, soldiers and free settlers from London, the south-east of England and Ireland, mixed together from 1788. Words came from Aboriginal languages (about 400 are still used), from the convicts' flash language and from British and Irish dialects; others were made in the colonies for new things. Dates are of the first known written record, rounded.</div>
+    <div class="row" style="margin-top:8px"><span class="hint">Show</span><select id="ufilter"><option value="">everything</option></select><input type="search" id="ufind" placeholder="find a word" style="max-width:220px"></div>
+    <table><thead><tr><th>Word</th><th>Where it came from</th><th>First written</th><th>Source</th></tr></thead><tbody id="ulist"></tbody></table>
+    <div class="note">For the convicts' own slang, see Secret slang → Flash language, from James Hardy Vaux's 1812 vocabulary, the first dictionary compiled in Australia.</div>
+  </section>
+</div>
+
+<!-- ================= Alphabets (1.1) ================= -->
+<div class="view" id="v-alpha">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Spelling-reform alphabets</h2>
+        <div class="row"><div class="seg" id="halpha"></div><div class="seg" id="hdir"></div></div>
+        <div class="hint" id="hnote" style="margin-bottom:8px"></div>
+        <textarea id="hsrc" spellcheck="false">The colour of the theatre was thoroughly favoured by our neighbours, though they dropped the catalogue.</textarea>
+        <div class="row" style="margin-top:8px"><button class="b p" id="hgo">Convert</button><button class="b" id="hcopy">Copy</button></div>
+      </section>
+      <section>
+        <h2>Result</h2>
+        <div class="big alpha" id="hout"></div>
+        <div class="hint" id="hmiss"></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2 id="hkeyh">The letters</h2>
+        <div id="hkey"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Basic English (1.1) ================= -->
+<div class="view" id="v-basic">
+  <div class="grid2">
+    <div>
+      <section>
+        <h2>Basic English: 850 words</h2>
+        <div class="hint" style="margin-bottom:8px">In 1930 C. K. Ogden published Basic English: 850 words, he claimed, were enough to say almost anything, by putting simple words together ("go into" for enter). Churchill and Roosevelt backed it during the war; it shaped later "plain English" and simplified-English projects.</div>
+        <textarea id="bsrc" spellcheck="false">I want to purchase a beautiful car, but I need to understand the price before I enter the shop.</textarea>
+        <div class="row" style="margin-top:8px"><button class="b p" id="bgo">Check</button></div>
+      </section>
+      <section>
+        <h2>Result</h2>
+        <div id="bout" style="font:19px/1.8 ETCA, Georgia, serif"></div>
+        <div id="bstat" style="margin-top:6px"></div>
+        <table style="margin-top:8px"><tbody id="bsug"></tbody></table>
+        <div class="note" id="brules"></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>The 850 words</h2>
+        <div id="blist" style="max-height:640px;overflow:auto"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <!-- ================= Read image ================= -->
 <div class="view" id="v-read">
   <div class="grid2">
@@ -287,6 +533,8 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
       <tr><td>Middle English</td><td>c. 1150&ndash;1500</td><td>London English of the late 1300s, spelled as in the Wycliffe Bible</td></tr>
       <tr><td>Early Modern English</td><td>c. 1500&ndash;1700</td><td>the English of Shakespeare and the King James Bible: thou/thee, -est and -eth, no "do"</td></tr>
     </table>
+    <h3>New in version 1.1</h3>
+    <p class="hint">Anglish (English with only Germanic words), word family trees back to Proto-Indo-European with Grimm's Law, a "how English is your English" meter, the Great Vowel Shift heard stage by stage, Scots and Yola (with a note on Fingallian), Cockney rhyming slang, Polari, thieves' cant and the convicts' flash language, how Australian English formed, the Shavian and Deseret alphabets, Webster's American spelling and the 1906 simplified spelling, and Basic English's 850 words. Word origins come from Wiktionary; where the studio uses its own word lists (Scots, slang, Australian words, Basic English swaps, the first-choice Anglish words) it says so. Machine-made renderings are rough guides, not the work of a native speaker or scholar.</p>
     <h3>How the translator works</h3>
     <p class="hint">Modern English is tagged word by word (part of speech, subject or object, tense, person). Grammar words come from hand-made tables for each period (pronouns in every case, "the" in every gender and case for Old English, verb endings, helping verbs). Other words come from the Old and Middle English dictionaries, ranked by how often real translators chose them: the studio lined up 12,000 Wycliffe verses, 12,000 King James verses and 1,817 Old English Gospel verses with a modern translation and counted which words correspond. Old English nouns, verbs and adjectives are then put in the right case, number and person from the dictionary's own tables of forms. Going back to modern English, the studio finds the dictionary entry for each form (heofonum &rarr; heofon "heaven", dative plural) and puts the meaning in the right modern form. Word order is kept; idioms are not rewritten. Every word shows how it was chosen, and words that could not be found are kept and marked.</p>
     <h3>Pronunciation</h3>
@@ -297,6 +545,8 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
       <li>Bible texts: Wycliffe (c. 1395), Tyndale (1526), Geneva (1599), King James (1611), Berean Standard Bible, West Saxon Gospels (c. 1175) &mdash; <a href="licenses/Bible-texts-public-domain.txt">public domain</a></li>
       <li>Modern English pronouncing dictionary: CMUdict (<a href="licenses/CMUdict-BSD.txt">BSD</a>)</li>
       <li>Fonts: Cardo, IM FELL English, UnifrakturMaguntia, Uncial Antiqua, Noto Sans Runic (SIL Open Font Licence: <a href="licenses/cardo-OFL.txt">Cardo</a>, <a href="licenses/imfellenglish-OFL.txt">Fell</a>, <a href="licenses/unifrakturmaguntia-OFL.txt">Unifraktur</a>, <a href="licenses/uncial-OFL.txt">Uncial</a>, <a href="licenses/notosansrunic-OFL.txt">Noto</a>); letters missing from a face (wynn, yogh, ⁊ and others) are borrowed from Cardo</li>
+      <li>Version 1.1 word origins, Scots and Yola words: English Wiktionary etymologies via etymology-db (CC BY-SA); Anglish swaps: the Anglish Moot's English Wordbook (CC BY-SA) &mdash; <a href="licenses/Anglish-Moot-CC-BY-SA.txt">details</a></li>
+      <li>Basic English: C. K. Ogden's 850-word list (1930); Shavian and Deseret: Noto Sans Shavian and Noto Sans Deseret (<a href="licenses/notosans-shavian-deseret-OFL.txt">OFL</a>)</li>
       <li>Text shaping: HarfBuzz (<a href="licenses/harfbuzzjs-MIT.txt">MIT</a>); speech: eSpeak NG (<a href="licenses/eSpeak-NG-NOTICE.txt">GPL-3.0</a>)</li>
     </ul>
   </section>
@@ -311,6 +561,8 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
 <script src="js/translate.js"></script>
 <script src="js/pron.js"></script>
 <script src="js/render.js"></script>
+<script src="js/lore.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/lore_ui.js"></script>
 </body>
 </html>
