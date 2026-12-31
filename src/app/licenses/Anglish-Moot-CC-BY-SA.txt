@@ -1,0 +1,15 @@
+Anglish wordbook (data/anglish.json)
+
+The English-to-Anglish word pairs come from the Anglish Moot's "English Wordbook"
+(https://anglish.fandom.com/wiki/English_Wordbook), community content available under the
+Creative Commons Attribution-ShareAlike licence (CC BY-SA), as collected by
+https://github.com/trosel/English-to-Anglish-Dictionary.
+
+Changes made by English Through Time Studio: entries were split into "attested" and "coined" lists,
+notes in brackets were removed, and only single words and short phrases were kept. The studio's own
+first choices for about 200 common words (ET.ANGLISH_PICK in js/lore.js) are the studio's own.
+The data file is shared under the same licence (CC BY-SA).
+
+Word origins (data/origins.json, data/dialects.json) are derived from English Wiktionary etymologies
+via etymology-db (https://github.com/droher/etymology-db, release 2023-12), CC BY-SA; see
+Wiktionary-CC-BY-SA-4.0.txt.
