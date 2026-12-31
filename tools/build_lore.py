@@ -59,7 +59,9 @@ def origin(tid, depth=0):
         o = origin(ch[-1][1], depth + 1)
         if o[0] != '?': return o[0], o[1], ch + o[2]
     if depth < 2 and tid in parts:
-        cs = [origin(rid, depth + 1) for _, rid in parts[tid][:4] if name[rid][0] in ('English', 'Middle English', 'Old English')]
+        # judge a compound or derived word by its stems, not by affixes such as -al or -tion (whose own entries can mislead)
+        stems = [rid for _, rid in parts[tid][:4] if name[rid][0] in ('English', 'Middle English', 'Old English') and not name[rid][1].startswith('-') and not name[rid][1].endswith('-') and len(name[rid][1].strip('-')) > 3]
+        cs = [origin(rid, depth + 1) for rid in stems]
         cs = [c for c in cs if c[0] != '?']
         if cs:
             kinds = sorted(set(c[0] for c in cs))
