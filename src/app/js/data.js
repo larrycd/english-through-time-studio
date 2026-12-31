@@ -3,7 +3,7 @@
 (function (G) {
 'use strict';
 var ET = G.ET = G.ET || {};
-ET.version = '1.0.0';
+ET.version = '1.1.0';
 var D = ET.D = { ang: null, enm: null, align: null, par: null, heldout: null, cmu: null, idx: {} };
 ET.PERIODS = {
   oe: { name: 'Old English', dates: 'about 450-1150', dict: 'ang', example: 'Hwæt! We Gardena in geardagum...' },

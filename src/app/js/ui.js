@@ -44,6 +44,7 @@ function show(v) {
     $('foot').textContent = 'loaded ' + new Date().toLocaleString('en-AU');
     $('dcount').textContent = '';
     showAccuracy(); doTranslate(); doDict(); doExamples(); updateWrite();
+    if (window.loreReady) { $('foot').textContent = 'loading word origins…'; await window.loreReady(); $('foot').textContent = 'loaded ' + new Date().toLocaleString('en-AU'); }
   } catch (e) { $('ver').innerHTML = '<span style="color:var(--bad)">Could not load: ' + esc(e.message) + '</span>'; console.error(e); }
 })();
 function needDict(el) { if (READY.dict) return false; $(el).innerHTML = '<span class="loading">Still loading the dictionaries…</span>'; return true; }
@@ -360,6 +361,40 @@ async function runTests() {
     check('IPA: Old English sċip has sh', /ʃ/.test(ET.wordIPA('sċip', 'oe').ipa), ET.wordIPA('sċip', 'oe').ipa);
     var em = await ET.textIPA('speak the speech', 'eme'); check('IPA: Early Modern speak has a long e', /speːk/.test(em.ipa.replace(/ˈ/g, '')), em.ipa);
     var au = await ET.speakIPA('ˈhwæt weː ˈɡɑrdenɑ', 'oe'); check('speech: eSpeak NG made audio (' + au.wav.length.toLocaleString('en-AU') + ' bytes)', au.wav.length > 20000 && String.fromCharCode(au.wav[0], au.wav[1], au.wav[2], au.wav[3]) === 'RIFF', au.wav.length);
+    // version 1.1: Anglish, origins, vowel shift, dialects, slang, alphabets, Basic English
+    if (window.LORE && LORE.ready) {
+      check('origins: father came down from Old English fæder', ET.originOf('father').c === 'G' && /fæder/.test(JSON.stringify(ET.originOf('father').chain)));
+      check('origins: beef is French (Anglo-Norman beof)', ET.originOf('beef').c === 'F');
+      check('origins: sky and egg are Old Norse', ET.originOf('sky').c === 'N' && ET.originOf('egg').c === 'N');
+      check('origins: found is a form of the Old English find', ET.originOf('found').c === 'G');
+      var an = ET.anglish('The people demanded justice because the government announced a new policy.').text;
+      check('Anglish: people → folk, justice → fairness, government → leadership', /folk/.test(an) && /fairness/.test(an) && /leadership/.test(an), an);
+      check('Anglish: verb forms follow the original (studied → learnt)', /learn(ed|t)/.test(ET.anglish('They studied the language.').text), ET.anglish('They studied the language.').text);
+      check('Anglish: the text becomes more Germanic', ET.originMeter(an).germanic > ET.originMeter('The people demanded justice because the government announced a new policy.').germanic);
+      var fa = ET.family('father'); check('family: father goes back to Proto-Indo-European *ph₂tḗr, Latin pater', fa.pie === '*ph₂tḗr' && (fa.cognates.Latin || []).indexOf('pater') >= 0);
+      check('Grimm\'s Law: pater ~ father is p → f', fa.grimm.some(function (g) { return g.rule === 'p → f'; }));
+      check('Grimm\'s Law: canis ~ hound is k → h', ET.family('hound').grimm.some(function (g) { return g.rule === 'k → h'; }));
+      var vs = ET.vowelShift('name'); check('vowel shift: name was naːmə in 1400 and is neɪm today', vs.ok && vs.stages[0] === 'naːmə' && vs.stages[4] === 'neɪm', vs.stages && vs.stages.join(' | '));
+      check('vowel shift: bite was biːt', ET.vowelShift('bite').stages[0] === 'biːtə');
+      check('vowel shift: house was huːs', ET.vowelShift('house').stages[0] === 'huːs');
+      check('vowel shift: knight kept its k and gh', ET.vowelShift('knight').stages[0] === 'kniːçt');
+      check('vowel shift: great stopped half way', ET.vowelShift('great').stages[4] === 'ɡreɪt');
+      check('Scots: "I do not know" → "A dinnae ken"', /A dinnae ken/.test(ET.toScots('I do not know').text), ET.toScots('I do not know').text);
+      check('Scots → English: "auld" → old, "hame" → home', /old home/.test(ET.fromScots('auld hame').text), ET.fromScots('auld hame').text);
+      check('Yola: day is "die"', /die/i.test(ET.toYola('day').text), ET.toYola('day').text);
+      check('Cockney: stairs → apples and pears', /apples and pears/.test(ET.slang('up the stairs', 'cockney', 'to').text));
+      check('Cockney back: "use your loaf" → head', /head/.test(ET.slang('use your loaf', 'cockney', 'from').text));
+      check('Polari: bona omee → good man', /good man/i.test(ET.slang('bona omee', 'polari', 'from').text));
+      check('Shavian: "the" is 𐑞, "cat" is 𐑒𐑨𐑑', ET.toAlphabet('the cat', 'shavian').text === '𐑞 𐑒𐑨𐑑', ET.toAlphabet('the cat', 'shavian').text);
+      check('Shavian reads back', /cat/.test(ET.fromAlphabet('𐑞 𐑒𐑨𐑑', 'shavian').text));
+      check('Deseret: "cat" is 𐐿𐐰𐐻', ET.toAlphabet('cat', 'deseret').text === '𐐿𐐰𐐻', ET.toAlphabet('cat', 'deseret').text);
+      check('Webster: colour → color, centre → center', ET.respell('colour centre', 'webster').text === 'color center', ET.respell('colour centre', 'webster').text);
+      check('Simplified spelling 1906: through → thru, though → tho', ET.respell('through though', 'ssb').text === 'thru tho');
+      var bc = ET.basicCheck('I will go to the house.', ET.basic850); check('Basic English: "I will go to the house" is all Basic', bc.outside === 0, JSON.stringify(bc.words.filter(function (x) { return !x.ok; })));
+      check('Basic English: "purchase" is outside, with a Basic way to say it', ET.basicCheck('purchase', ET.basic850).words[0].swap === 'get for money');
+      check('Basic English list has 850 words', Object.keys(ET.basic850).reduce(function (s, k) { return s + ET.basic850[k].length; }, 0) === 850);
+      var vsp = await ET.speakIPA(ET.vowelShift('name').stages[0], 'me'); check('vowel shift: Chaucer\'s "name" spoken (' + vsp.wav.length.toLocaleString('en-AU') + ' bytes)', vsp.wav.length > 5000);
+    } else check('word origins loaded', false, 'still loading');
     // writing and reading back
     var S = ['Hwæt! We Gardena in geardagum þeodcyninga þrym gefrunon.', 'Whan that Aprill with his shoures soote the droghte of March hath perced to the roote', 'To be, or not to be, that is the question: whether tis nobler in the mind to suffer'];
     for (var sc2 of Object.keys(ET.SCRIPTS)) for (var s of S) {
