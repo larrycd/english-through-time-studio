@@ -7,7 +7,7 @@ const PT=JSON.parse(fs.readFileSync(A+'/data/parts.json','utf8'));for (const n o
 for (const n of ['align','parallel','heldout']) ET.load(n, JSON.parse(fs.readFileSync(A+'/data/'+n+'.json','utf8')));
 ET.load('cmu', fs.readFileSync(A+'/data/cmu.tsv','utf8'));
 require(A+'/js/lore.js');
-for (const n of ['origins','anglish','dialects']) ET.loadLore(n, JSON.parse(fs.readFileSync(A+'/data/'+n+'.json','utf8')));
+for (const n of ['origins','anglish','dialects','slang']) ET.loadLore(n, JSON.parse(fs.readFileSync(A+'/data/'+n+'.json','utf8')));
 ET.basic850 = JSON.parse(fs.readFileSync(A+'/data/basic850.json','utf8'));
 module.exports=ET;
 require(A+'/js/render.js');
