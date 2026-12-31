@@ -107,7 +107,7 @@ function doTranslate() {
   }).join('');
 }
 function showAccuracy() {
-  var E = ET.D.eval; if (!E) return;
+  var E = ET.D.eval; if (!E || !$('tacc')) return;
   $('tacc').innerHTML = ['eme', 'me', 'oe'].map(function (p) {
     var e = E[p]; return '<div><div class="hint">' + PN[p] + ' &middot; ' + e.verses + ' test verses</div>' +
       '<div>To modern: <b>' + e.from.score.toFixed(1) + '</b> <span class="hint">(baseline ' + e.from.baseline.toFixed(1) + ')</span></div>' +
