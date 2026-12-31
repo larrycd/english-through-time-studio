@@ -5,7 +5,13 @@
 'use strict';
 var ET = G.ET;
 var L = ET.L = { origins: null, anglish: null, dialects: null };
-ET.loadLore = function (name, obj) { L[name] = obj; };
+ET.loadLore = function (name, obj) {
+  L[name] = obj;
+  if (name === 'slang') Object.keys(obj).forEach(function (k) {
+    var S = ET.SLANG[k]; if (!S) return; var have = {}; S.words.forEach(function (x) { have[x[0] + '|' + x[1].toLowerCase()] = 1; x[3] = x[3] || 'studio list'; });
+    obj[k].forEach(function (e) { if (!have[e[0] + '|' + e[1].toLowerCase()]) { S.words.push([e[0], e[1], undefined, e[2]]); have[e[0] + '|' + e[1].toLowerCase()] = 1; } });
+  });
+};
 
 /* ================================================================ word origins */
 ET.ORIGIN = {
@@ -251,7 +257,10 @@ var REV = {};
 ET.fromAlphabet = function (text, which) {
   if (!REV[which]) {
     REV[which] = {};
-    Object.keys(ET.D.cmu).forEach(function (w) { if (!/^[a-z]+$/.test(w)) return; var k = ET.toAlphabet(w, which).text.replace(/^·/, ''); if (which === 'deseret') k = k.toLowerCase(); if (!REV[which][k] || w.length < REV[which][k].length) REV[which][k] = w; });
+    // the commonest spelling for each sound: count words in the modern Bible text, then prefer words with a known history
+    if (!ET._freq) { ET._freq = {}; var P = ET.D.par; if (P) Object.keys(P.v).forEach(function (k) { [4, 5].forEach(function (c) { String(P.v[k][c] || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).forEach(function (w) { if (w) ET._freq[w] = (ET._freq[w] || 0) + 1; }); }); }); }
+    var score = function (w) { return (ET._freq[w] || 0) * 10 + (L.origins && L.origins.w[w] ? 5 : 0) + (w.length === 1 && w !== 'a' && w !== 'i' ? -50 : 0) - w.length * 0.1; };
+    Object.keys(ET.D.cmu).forEach(function (w) { if (!/^[a-z]+$/.test(w)) return; var k = ET.toAlphabet(w, which).text.replace(/^·/, ''); if (which === 'deseret') k = k.toLowerCase(); if (!REV[which][k] || score(w) > score(REV[which][k])) REV[which][k] = w; });
     Object.keys(SHAV_WORDS).forEach(function (w) { if (which === 'shavian') REV.shavian[SHAV_WORDS[w]] = w; });
   }
   var R = REV[which], miss = [];
@@ -324,6 +333,7 @@ ET.fromScots = function (text) {
   text = String(text).replace(/\b(wi|an|o|gie|fa|ca|a|awa|lo)['’](?=\s|$|[,.;:!?])/gi, '$1');
   var how = [], toks = ET.tokens(text), out = toks.map(function (t, ti) {
     if (/^o$/i.test(t.t) && toks[ti + 1] && /^[,!]$/.test(toks[ti + 1].t)) return t.t + t.sp;
+    if (t.t === 'A' && toks[ti + 1] && /^(am|wis|dinnae|cannae|didnae|winnae|wouldnae|ken|kent|will|wad|hae|dae|think|thocht|want|went|saw|said|telt|maun|can|could|shoud|niver|luve|like|wish|hope|gang|gaed|cam|see|heard|mind|ken't|doot)$/i.test(toks[ti + 1].t)) { how.push(['A', 'I']); return 'I' + t.sp; }
     if (!ET.isWord(t.t)) return t.t + t.sp;
     var w = t.t.toLowerCase().replace(/’/g, "'"), e = SCO_REV[w];
     if (!e && /nae$/.test(w) && w.length > 4) e = w.replace(/nae$/, "n't");
@@ -355,22 +365,48 @@ ET.toYola = function (text) {
 
 /* ================================================================ secret slang and Australian English */
 ET.SLANG = {
-  cockney: { name: 'Cockney rhyming slang', when: 'London\'s East End, from about the 1840s', note: 'A word is replaced by a phrase that rhymes with it, and then the rhyming word is usually dropped: "use your loaf" (loaf of bread = head). Said to have started among market traders and the criminal underworld so that outsiders could not follow.', words: [['stairs', 'apples and pears'], ['phone', 'dog and bone'], ['feet', 'plates of meat'], ['wife', 'trouble and strife'], ['look', 'butcher\'s hook', 'butcher\'s'], ['mate', 'china plate', 'china'], ['head', 'loaf of bread', 'loaf'], ['road', 'frog and toad'], ['believe', 'Adam and Eve'], ['face', 'boat race'], ['eyes', 'mince pies', 'minces'], ['mouth', 'north and south'], ['lies', 'pork pies', 'porkies'], ['hair', 'Barnet Fair', 'barnet'], ['suit', 'whistle and flute', 'whistle'], ['thief', 'tea leaf'], ['talk', 'rabbit and pork', 'rabbit'], ['dead', 'brown bread'], ['teeth', 'Hampstead Heath', 'Hampsteads'], ['car', 'jam jar'], ['money', 'bees and honey', 'bees'], ['years', 'donkey\'s ears', 'donkey\'s'], ['clue', 'Scooby Doo', 'Scooby'], ['wig', 'syrup of figs', 'syrup'], ['Greek', 'bubble and squeak', 'bubble'], ['curry', 'Ruby Murray', 'Ruby'], ['alone', 'on your Tod Sloan', 'on your tod'], ['kids', 'saucepan lids', 'saucepans'], ['gloves', 'turtle doves', 'turtles'], ['boots', 'daisy roots', 'daisies'], ['sister', 'skin and blister'], ['tea', 'Rosie Lee', 'Rosie'], ['pub', 'rub-a-dub'], ['bed', 'Uncle Ned'], ['neck', 'Gregory Peck', 'Gregory'], ['stink', 'pen and ink'], ['word', 'dicky bird'], ['shoes', 'ones and twos'], ['street', 'field of wheat'], ['tale', 'Daily Mail'], ['nose', 'I suppose'], ['arms', 'chalk farms'], ['legs', 'Scotch eggs'], ['hat', 'tit for tat', 'titfer'], ['bread', 'Uncle Fred'], ['bottle', 'Aristotle', 'Aris'], ['sick', 'Tom and Dick'], ['wind', 'Pear and apple?', '']] },
-  polari: { name: 'Polari', when: 'Britain, from the 1800s; at its height in the 1950s-60s', note: 'A secret language drawing on Italian, Romani, Yiddish, backslang and circus and theatre talk, used by performers, sailors and gay men at a time when homosexuality was a crime. It reached radio in the 1960s comedy "Round the Horne". Several words passed into everyday English: naff, camp, butch, zhoosh.', words: [['good', 'bona'], ['man', 'omee'], ['woman', 'palone'], ['look', 'vada'], ['legs', 'lallies'], ['face', 'eek'], ['hair', 'riah'], ['bad', 'cod'], ['pretty', 'dolly'], ['wonderful', 'fantabulosa'], ['toilet', 'khazi'], ['house', 'lattie'], ['no', 'nanti'], ['nothing', 'nanti'], ['run away', 'scarper'], ['walk', 'trolling'], ['nearby', 'ajax'], ['small', 'bijou'], ['policeman', 'charpering omee'], ['money', 'dinarly'], ['food', 'mangarie'], ['drink', 'bevvy'], ['glasses', 'ogle fakes'], ['eyes', 'ogles'], ['talk', 'cackle'], ['clothes', 'drag'], ['shoes', 'batts'], ['bed', 'letty'], ['young man', 'omee-palone?', ''], ['beer', 'beor'], ['dear', 'ducky'], ['tidy up', 'zhoosh'], ['one', 'una'], ['two', 'dooey'], ['three', 'tray'], ['four', 'quarter'], ['five', 'chinker'], ['six', 'say'], ['pay', 'parker'], ['shop', 'shush bag?', ''], ['stop it', 'nanti that']] },
-  cant: { name: 'Thieves\' cant', when: 'England, about 1530-1800', note: 'The secret language of beggars, rogues and thieves, written down by Thomas Harman in "A Caveat or Warening for Commen Cursetors" (1567) and in "A New Dictionary of the Terms Ancient and Modern of the Canting Crew" by "B. E." (about 1698). Shakespeare and Ben Jonson used it on stage.', words: [['good', 'bene'], ['drink', 'bouse'], ['man', 'cove'], ['woman', 'mort'], ['house', 'ken'], ['alehouse', 'bousing ken'], ['thief', 'prigger'], ['excellent', 'rum'], ['bad', 'queer'], ['night', 'darkmans'], ['day', 'lightmans'], ['cheese', 'cassan'], ['bread', 'pannam'], ['woods', 'ruffmans'], ['pocket', 'cly'], ['head', 'nab'], ['eyes', 'glaziers'], ['hat', 'nab-cheat'], ['hands', 'fambles'], ['shoes', 'stampers'], ['cloak', 'togeman'], ['hen', 'cackling cheat'], ['pig', 'grunting cheat'], ['sheep', 'bleating cheat'], ['horse', 'prancer'], ['steal', 'filch'], ['cutpurse', 'nip'], ['pickpocket', 'foist'], ['gentleman', 'gentry cove'], ['rob', 'mill'], ['look', 'toure'], ['open', 'dup'], ['kill', 'crash'], ['sleep', 'couch a hogshead'], ['money', 'lour'], ['constable', 'harmanbeck'], ['body', 'quarroms'], ['water', 'lag'], ['fool', 'cull'], ['devil', 'ruffian'], ['London', 'Rome-vile'], ['church', 'autem'], ['beggar', 'abram man'], ['girl', 'doxy'], ['clothes', 'duds'], ['fire', 'flick?', '']] },
-  flash: { name: 'Flash language (convict Australia)', when: 'New South Wales, 1810s-1840s', note: 'The slang of London\'s criminal underworld, carried to Australia by the convicts. James Hardy Vaux, three times transported, wrote "A Vocabulary of the Flash Language" at the Newcastle penal settlement in 1812: the first dictionary compiled in Australia. A few words, such as swag and plant, became ordinary Australian English.', words: [['house', 'crib'], ['head', 'nob'], ['stolen goods', 'swag'], ['hide', 'plant'], ['man', 'cove'], ['friend', 'pal'], ['inform on', 'peach'], ['child', 'kid'], ['handkerchief', 'fogle'], ['watch', 'ticker'], ['magistrate', 'beak'], ['informer', 'nose'], ['transported', 'lagged'], ['knowing', 'flash'], ['horse', 'prad'], ['counterfeit money', 'smash'], ['money', 'blunt'], ['pocket', 'cly'], ['coat', 'benjamin'], ['shoes', 'crabs'], ['gaol', 'quod'], ['policeman', 'trap'], ['steal', 'nail'], ['run away', 'bolt'], ['good', 'bang up'], ['fool', 'flat'], ['hang', 'scrag'], ['face', 'dial'], ['sleep', 'doss'], ['look', 'tout']] }
+  cockney: { name: 'Cockney rhyming slang', when: 'London\'s East End, from about the 1840s', note: 'A word is replaced by a phrase that rhymes with it, and then the rhyming word is usually dropped: "use your loaf" (loaf of bread = head). Said to have started among market traders and the criminal underworld so that outsiders could not follow.', words: [['stairs', 'apples and pears'], ['phone', 'dog and bone'], ['feet', 'plates of meat'], ['wife', 'trouble and strife'], ['look', 'butcher\'s hook', 'butcher\'s'], ['mate', 'china plate', 'china'], ['head', 'loaf of bread', 'loaf'], ['road', 'frog and toad'], ['believe', 'Adam and Eve'], ['face', 'boat race'], ['eyes', 'mince pies', 'minces'], ['mouth', 'north and south'], ['lies', 'pork pies', 'porkies'], ['hair', 'Barnet Fair', 'barnet'], ['suit', 'whistle and flute', 'whistle'], ['thief', 'tea leaf'], ['talk', 'rabbit and pork', 'rabbit'], ['dead', 'brown bread'], ['teeth', 'Hampstead Heath', 'Hampsteads'], ['car', 'jam jar'], ['money', 'bees and honey', 'bees'], ['years', 'donkey\'s ears', 'donkey\'s'], ['clue', 'Scooby Doo', 'Scooby'], ['wig', 'syrup of figs', 'syrup'], ['Greek', 'bubble and squeak', 'bubble'], ['curry', 'Ruby Murray', 'Ruby'], ['alone', 'on your Tod Sloan', 'on your tod'], ['kids', 'saucepan lids', 'saucepans'], ['gloves', 'turtle doves', 'turtles'], ['boots', 'daisy roots', 'daisies'], ['sister', 'skin and blister'], ['tea', 'Rosie Lee', 'Rosie'], ['pub', 'rub-a-dub'], ['bed', 'Uncle Ned'], ['neck', 'Gregory Peck', 'Gregory'], ['stink', 'pen and ink'], ['word', 'dicky bird'], ['shoes', 'ones and twos'], ['street', 'field of wheat'], ['tale', 'Daily Mail'], ['nose', 'I suppose'], ['arms', 'chalk farms'], ['legs', 'Scotch eggs'], ['hat', 'tit for tat', 'titfer'], ['bread', 'Uncle Fred'], ['bottle', 'Aristotle', 'Aris'], ['sick', 'Tom and Dick'], ['wind', 'Pear and apple?', ''], ['beer', 'pig\'s ear'], ['cash', 'sausage and mash'], ['drink', 'tiddly wink'], ['girl', 'twist and twirl'], ['hand', 'German band'], ['knees', 'biscuits and cheese'], ['liar', 'holy friar'], ['shirt', 'Dicky dirt'], ['socks', 'almond rocks', 'almonds'], ['time', 'bird lime'], ['trouble', 'Barney Rubble', 'Barney'], ['walk', 'ball and chalk'], ['bloke', 'heap of coke'], ['sleep', 'Bo Peep'], ['pocket', 'sky rocket', 'sky'], ['friend', 'china plate', 'china'], ['phone', 'dog and bone', 'dog'], ['road', 'frog and toad', 'frog'], ['husband', 'old pot and pan', 'old pot'], ['dinner', 'Lilley and Skinner'], ['look', 'butcher\'s hook', 'butcher\'s']] },
+  polari: { name: 'Polari', when: 'Britain, from the 1800s; at its height in the 1950s-60s', note: 'A secret language drawing on Italian, Romani, Yiddish, backslang and circus and theatre talk, used by performers, sailors and gay men at a time when homosexuality was a crime. It reached radio in the 1960s comedy "Round the Horne". Several words passed into everyday English: naff, camp, butch, zhoosh.', words: [['good', 'bona'], ['man', 'omee'], ['woman', 'palone'], ['look', 'vada'], ['legs', 'lallies'], ['face', 'eek'], ['hair', 'riah'], ['bad', 'cod'], ['pretty', 'dolly'], ['wonderful', 'fantabulosa'], ['toilet', 'khazi'], ['house', 'lattie'], ['no', 'nanti'], ['nothing', 'nanti'], ['run away', 'scarper'], ['walk', 'trolling'], ['nearby', 'ajax'], ['small', 'bijou'], ['policeman', 'charpering omee'], ['money', 'dinarly'], ['food', 'mangarie'], ['drink', 'bevvy'], ['glasses', 'ogle fakes'], ['eyes', 'ogles'], ['talk', 'cackle'], ['clothes', 'drag'], ['shoes', 'batts'], ['bed', 'letty'], ['young man', 'omee-palone?', ''], ['beer', 'beor'], ['dear', 'ducky'], ['tidy up', 'zhoosh'], ['one', 'una'], ['two', 'dooey'], ['three', 'tray'], ['four', 'quarter'], ['five', 'chinker'], ['six', 'say'], ['pay', 'parker'], ['shop', 'shush bag?', ''], ['stop it', 'nanti that'], ['water', 'acqua'], ['fight', 'barney'], ['masculine', 'butch'], ['effeminate', 'camp'], ['toilet', 'carsey'], ['young man', 'chicken'], ['nose', 'onk'], ['young', 'feely'], ['magazines', 'glossies'], ['dancer', 'hoofer'], ['word', 'lav'], ['fingers', 'luppers'], ['plain', 'meese'], ['ugly', 'meese'], ['teeth', 'pots'], ['dole money', 'national handbag'], ['make-up', 'slap'], ['makeup', 'slap'], ['trousers', 'strides'], ['arms', 'thews'], ['road', 'tober'], ['hands', 'lills'], ['tired', 'manky'], ['seven', 'setter'], ['eight', 'otter'], ['nine', 'nobber'], ['ten', 'daiture'], ['eleven', 'long dedger'], ['twelve', 'kenza'], ['policeman', 'sharpy'], ['money', 'gelt'], ['food', 'jarry'], ['drink', 'buvare'], ['face', 'ecaf'], ['nose', 'esong'], ['legs', 'lallies'], ['no', 'nish'], ['dear', 'duckie'], ['gossip', 'cackle'], ['wig', 'strillers?'], ['cigarette', 'vogue'], ['gin', 'vera'], ['mouth', 'screech'], ['hat', 'capella'], ['body', 'lucoddy'], ['police', 'Lily Law'], ['speak', 'palare'], ['feet', 'plates'], ['awful', 'naff'], ['terrible', 'naff'], ['nice', 'bona'], ['see', 'vada'], ['gay man', 'omee-palone'], ['handsome', 'bona'], ['lovely', 'bona'], ['go away', 'scarper'], ['walking', 'trolling'], ['wife', 'palone']] },
+  cant: { name: 'Thieves\' cant', when: 'England, about 1530-1800', note: 'The secret language of beggars, rogues and thieves, written down by Thomas Harman in "A Caveat or Warening for Commen Cursetors" (1567) and in "A New Dictionary of the Terms Ancient and Modern of the Canting Crew" by "B. E." (about 1698). Shakespeare and Ben Jonson used it on stage.', words: [['good', 'bene'], ['drink', 'bouse'], ['man', 'cove'], ['woman', 'mort'], ['house', 'ken'], ['alehouse', 'bousing ken'], ['thief', 'prigger'], ['excellent', 'rum'], ['bad', 'queer'], ['night', 'darkmans'], ['day', 'lightmans'], ['cheese', 'cassan'], ['bread', 'pannam'], ['woods', 'ruffmans'], ['pocket', 'cly'], ['head', 'nab'], ['eyes', 'glaziers'], ['hat', 'nab-cheat'], ['hands', 'fambles'], ['shoes', 'stampers'], ['cloak', 'togeman'], ['hen', 'cackling cheat'], ['pig', 'grunting cheat'], ['sheep', 'bleating cheat'], ['horse', 'prancer'], ['steal', 'filch'], ['cutpurse', 'nip'], ['pickpocket', 'foist'], ['gentleman', 'gentry cove'], ['rob', 'mill'], ['look', 'toure'], ['open', 'dup'], ['kill', 'crash'], ['sleep', 'couch a hogshead'], ['money', 'lour'], ['constable', 'harmanbeck'], ['body', 'quarroms'], ['water', 'lag'], ['fool', 'cull'], ['devil', 'ruffian'], ['London', 'Rome-vile'], ['church', 'autem'], ['beggar', 'abram man'], ['girl', 'doxy'], ['clothes', 'duds'], ['fire', 'flick?', ''], ['go away', 'bing a waste'], ['meat', 'peck'], ['buttermilk', 'lap'], ['milk', 'lap'], ['gallows', 'nubbing cheat'], ['shirt', 'commission'], ['face', 'muns'], ['mouth', 'gan'], ['wine', 'rum bouse'], ['beer', 'bouse'], ['gold', 'ridge'], ['silver', 'wedge'], ['shilling', 'bob'], ['dog', 'bufe'], ['goose', 'Tib of the buttery'], ['duck', 'quacking cheat'], ['cow', 'lowing cheat'], ['bed', 'libbege'], ['town', 'vile'], ['prison', 'quier ken'], ['justice', 'quier cuffin'], ['magistrate', 'quier cuffin'], ['friend', 'cull'], ['eat', 'peck']] },
+  backslang: { name: 'Back slang', when: 'London\'s street markets, from the 1840s', note: 'The costermongers (barrow traders) of Victorian London said their words backwards so customers could not follow: boy became yob, police ecilop, old woman delo nammow. John Camden Hotten printed a glossary in his Slang Dictionary (1859-1874). "Yob" passed into ordinary English. Words not in the glossary are simply spelled backwards, as the costers did.', words: [['boy', 'yob'], ['police', 'ecilop'], ['man', 'nam'], ['woman', 'namow'], ['old', 'delo'], ['good', 'doog'], ['bad', 'dab'], ['look', 'cool'], ['penny', 'yennep'], ['pot', 'top'], ['beer', 'reeb'], ['no', 'on'], ['yes', 'sey'], ['market', 'tekram'], ['fish', 'shif'], ['money', 'yenom']] },
+  flash: { name: 'Flash language (convict Australia)', when: 'New South Wales, 1810s-1840s', note: 'The slang of London\'s criminal underworld, carried to Australia by the convicts. James Hardy Vaux, three times transported, wrote "A Vocabulary of the Flash Language" at the Newcastle penal settlement in 1812: the first dictionary compiled in Australia. A few words, such as swag and plant, became ordinary Australian English.', words: [['house', 'crib'], ['head', 'nob'], ['stolen goods', 'swag'], ['hide', 'plant'], ['man', 'cove'], ['friend', 'pal'], ['inform on', 'peach'], ['child', 'kid'], ['handkerchief', 'fogle'], ['watch', 'ticker'], ['magistrate', 'beak'], ['informer', 'nose'], ['transported', 'lagged'], ['knowing', 'flash'], ['horse', 'prad'], ['counterfeit money', 'smash'], ['money', 'blunt'], ['pocket', 'cly'], ['coat', 'benjamin'], ['shoes', 'crabs'], ['gaol', 'quod'], ['policeman', 'trap'], ['steal', 'nail'], ['run away', 'bolt'], ['good', 'bang up'], ['fool', 'flat'], ['hang', 'scrag'], ['face', 'dial'], ['sleep', 'doss'], ['look', 'tout'], ['eyes', 'ogles'], ['hand', 'daddle'], ['ring', 'fawney'], ['hat', 'tile'], ['trousers', 'kicks'], ['pocketbook', 'reader'], ['wallet', 'reader'], ['gold', 'ridge'], ['silver', 'wedge'], ['shilling', 'bob'], ['gin', 'blue ruin'], ['drink', 'lush'], ['drunk', 'lushy'], ['food', 'grub'], ['bread', 'pannum'], ['die', 'croak'], ['woman', 'blowen'], ['girl', 'blowen'], ['lie', 'gammon'], ['nonsense', 'gammon'], ['aware', 'fly'], ['clever', 'fly'], ['fight', 'mill'], ['crime', 'lay'], ['thief', 'prig'], ['police', 'traps'], ['judge', 'beak']] }
 };
-Object.keys(ET.SLANG).forEach(function (k) { ET.SLANG[k].words = ET.SLANG[k].words.filter(function (x) { return !/\?/.test(x[1]) && x[2] !== ''; }); });
+Object.keys(ET.SLANG).forEach(function (k) { var seen = {}; ET.SLANG[k].words = ET.SLANG[k].words.filter(function (x) { var key = x[0] + '|' + x[1]; if (/\?/.test(x[1]) || x[2] === '' || seen[key]) return false; seen[key] = 1; return true; }).filter(function (x, i, a) { return a.findIndex(function (y) { return y[0] === x[0]; }) === i || !/^(look|phone|road|friend)$/.test(x[0]); }); });
+function backword(w) { var r = w.toLowerCase().split('').reverse().join(''); if (/^[^aeiou]{3,}/.test(r)) r = r.replace(/^([^aeiou])/, '$1e'); return r; }
 ET.slang = function (text, which, dir) {
   var S = ET.SLANG[which], how = [], s = String(text);
+  if (which === 'backslang') {
+    var r0 = ET.slang(text, 'backslang_list', dir), out = ET.tokens(r0.text).map(function (t, i) {
+      if (!ET.isWord(t.t) || t.t.length < 2 || (dir === 'to' && FUNC.indexOf(t.t.toLowerCase()) >= 0)) return t.t + t.sp;
+      if (r0.done && r0.done[t.t.toLowerCase()]) return t.t + t.sp;
+      if (dir === 'to') { var b = backword(t.t); how.push([t.t, b, 'spelled backwards']); return ET.caseLike(t.t, b) + t.sp; }
+      if (ET.D.cmu && ET.D.cmu[t.t.toLowerCase()]) return t.t + t.sp;
+      var f = t.t.toLowerCase().split('').reverse().join(''), f2 = f.replace(/^([^aeiou])e(?=[^aeiou])/, '$1');
+      var e = ET.D.cmu && ET.D.cmu[f] ? f : ET.D.cmu && ET.D.cmu[f2] ? f2 : null; if (!e) return t.t + t.sp; how.push([t.t, e, 'read backwards']); return ET.caseLike(t.t, e) + t.sp;
+    }).join('');
+    return { text: out, changes: r0.changes.concat(how) };
+  }
+  if (which === 'backslang_list') S = ET.SLANG.backslang;
   if (dir === 'to') {
     var list = S.words.slice().sort(function (a, b) { return b[0].length - a[0].length; }), used = {};
-    list.forEach(function (x) { if (used[x[0]]) return; var re = new RegExp('\\b' + x[0].replace(/ /g, '\\s+') + '\\b', 'gi'); if (re.test(s)) { used[x[0]] = 1; s = s.replace(re, function (m) { how.push([m, x[1]]); return ET.caseLike(m, x[1]); }); } });
+    list.forEach(function (x) {
+      if (used[x[0]]) return;
+      // the word itself, and for a single word its plural, past and -ing forms (wives, talked, talking)
+      var forms = [[x[0], x[1]]];
+      if (x[0].indexOf(' ') < 0) { [['pl', 'pl'], ['past', 'past'], ['ing', 'ing']].forEach(function (f) { var a = ET.inflect(x[0], f[0]), parts = (x[2] && f[0] !== 'pl' ? x[2] : x[1]).split(' '); if (a === x[0]) return; var i = f[0] === 'pl' ? parts.length - 1 : 0; if (/'s$/.test(parts[i])) return; parts[i] = ET.inflect(parts[i], f[0]); forms.push([a, parts.join(' ')]); }); if (x[0] === 'wife') forms.push(['wives', x[1].replace(/strife$/, 'strifes')]); }
+      forms.forEach(function (fm) { var re = new RegExp('\\b' + fm[0].replace(/ /g, '\\s+') + '\\b', 'gi'); if (re.test(s)) { used[x[0]] = 1; s = s.replace(re, function (m) { how.push([m, fm[1]]); return '\u0001' + ET.caseLike(m, fm[1]) + '\u0002'; }); } });
+    });
+    var done = {}; s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, w) { w.toLowerCase().split(/\s+/).forEach(function (x) { done[x] = 1; }); });
+    s = s.replace(/\u0001([^\u0002]*)\u0002/g, '$1');
+    return { text: s, changes: how, done: done };
   } else {
     var list2 = []; S.words.forEach(function (x) { list2.push([x[1], x[0]]); if (x[2]) list2.push([x[2], x[0]]); });
+    var seen2 = {}; list2 = list2.filter(function (x) { var k2 = x[0].toLowerCase(); if (seen2[k2]) return false; seen2[k2] = 1; return true; });
     list2.sort(function (a, b) { return b[0].length - a[0].length; });
     list2.forEach(function (x) { var re = new RegExp('\\b' + x[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+') + '\\b', 'gi'); s = s.replace(re, function (m) { how.push([m, x[1]]); return '\u0001' + ET.caseLike(m, x[1]) + '\u0002'; }); });
+    var done2 = {}; s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, w) { w.toLowerCase().split(/\s+/).forEach(function (x) { done2[x] = 1; }); });
     s = s.replace(/[\u0001\u0002]/g, '');
+    return { text: s, changes: how, done: done2 };
   }
   return { text: s, changes: how };
 };
@@ -412,6 +448,85 @@ ET.AUSSIE = [
 ];
 ET.FINGALLIAN = 'Fingallian was an English dialect spoken in Fingal, north of Dublin, from the Middle Ages until the mid-1800s. Like Yola in Wexford, it came from the English of the Anglo-Norman settlers of the 1100s and was cut off from England for centuries. Very little was written down: a few songs and a satirical poem, "Purgatorium Hibernicum" (about 1670), survive, too few for the studio to translate from.';
 ET.YOLA_NOTE = 'Yola ("old") was spoken in the baronies of Forth and Bargy in County Wexford, Ireland, by descendants of the Anglo-Norman settlers who came from 1169. It kept many Middle English words and sounds (v for f, z for s, ee for long a) until it died out in the mid-1800s. Most of what survives is in Jacob Poole\'s glossary, published in 1867 by William Barnes, the same Dorset scholar who championed Anglish. Here each Yola word is matched to modern English through the Middle English word they both come from.';
+
+
+/* ================================================================ version 1.1.1: every variety in the main translator */
+var ANG_REV = null;
+ET.fromAnglish = function (text) {
+  if (!ANG_REV) {
+    // only words that would not be read as ordinary English: coined words, and the studio's own first choices
+    ANG_REV = {}; var A = L.anglish || {}, COMMONPICK = { right: 1, other: 1, one: 1, own: 1, good: 1, give: 1, do: 1, as: 1, for: 1, only: 1, way: 1, land: 1, back: 1, deal: 1, light: 1, clean: 1, word: 1, first: 1, last: 1, help: 1, man: 1, shape: 1, whole: 1, feel: 1, ask: 1, begin: 1, wish: 1, answer: 1, meal: 1, kind: 1, even: 1, mind: 1, true: 1, big: 1, open: 1, town: 1, work: 1, while: 1, sight: 1, speed: 1, worth: 1, spare: 1, tale: 1, might: 1, fit: 1, stir: 1, truly: 1, indeed: 1, likely: 1, alike: 1, everyday: 1, nearby: 1, main: 1, hidden: 1, bunch: 1, field: 1, thought: 1, deed: 1, craft: 1, strength: 1, learning: 1, outcome: 1, output: 1, steward: 1, fellow: 1, tide: 1, hap: 1, back: 1, lovely: 1, breath: 1, stream: 1, shift: 1, setup: 1, someone: 1, gathering: 1, business: 1, steer: 1, log: 1, witness: 1, bide: 1, owing: 1, weighty: 1, fore: 1, sundry: 0 };
+    Object.keys(ET.ANGLISH_PICK).forEach(function (e) { var w = ET.ANGLISH_PICK[e]; if (w.indexOf(' ') < 0 && !COMMONPICK[w] && !ANG_REV[w]) ANG_REV[w] = e; });
+    Object.keys(A).forEach(function (e) { A[e][1].concat(A[e][2]).forEach(function (w) { if (w.indexOf(' ') < 0 && !(ET.D.cmu && ET.D.cmu[w]) && !ANG_REV[w]) ANG_REV[w] = e; }); });
+    ANG_REV.folk = 'people'; ANG_REV.kin = 'family'; ANG_REV.lore = 'science'; ANG_REV.watchmen = 'police'; ANG_REV.leadership = 'government'; ANG_REV.fairness = 'justice';
+  }
+  var PH = [[/\bmade known\b/gi, 'announced'], [/\bmake known\b/gi, 'announce'], [/\bcalled for\b/gi, 'demanded'], [/\bcall for\b/gi, 'demand'], [/\bmake clear\b/gi, 'explain'], [/\bbring about\b/gi, 'cause'], [/\btake in\b/gi, 'include']];
+  PH.forEach(function (p) { text = String(text).replace(p[0], function (m) { return ET.caseLike(m, p[1]); }); });
+  var how = [], out = ET.tokens(text).map(function (t) {
+    if (!ET.isWord(t.t)) return t.t + t.sp;
+    var w = t.t.toLowerCase(), e = ANG_REV[w], f = 'base';
+    if (!e) { var an = ET.analyze(w); for (var i = 0; i < an.length && !e; i++) if (ANG_REV[an[i].lemma]) { e = ANG_REV[an[i].lemma]; f = an[i].f; } }
+    if (!e) return t.t + t.sp;
+    var r = f === 'base' ? e : ET.inflect(e, f === '3sg' && /^(people|police)$/.test(e) ? 'base' : f);
+    how.push([t.t, r, 'Anglish wordbook']); return ET.caseLike(t.t, r) + t.sp;
+  }).join('');
+  return { text: out, changes: how };
+};
+ET.toBasic = function (text) {
+  var how = [], out = ET.tokens(text).map(function (t) {
+    if (!ET.isWord(t.t)) return t.t + t.sp;
+    var w = t.t.toLowerCase(), an = ET.analyze(w), hit = null;
+    for (var i = 0; i < an.length && !hit; i++) { var sw = ET.BASIC_SWAP[an[i].lemma]; if (sw && sw !== an[i].lemma) hit = { s: sw, f: an[i].f }; }
+    if (!hit) return t.t + t.sp;
+    var parts = hit.s.split(' '); if (hit.f !== 'base' && /^(past|pp|ing|3sg)$/.test(hit.f)) parts[0] = ET.inflect(parts[0], hit.f); else if (hit.f === 'pl') parts[parts.length - 1] = ET.inflect(parts[parts.length - 1], 'pl');
+    var r = parts.join(' '); how.push([t.t, r, 'Basic English way to say it']); return ET.caseLike(t.t, r) + t.sp;
+  }).join('');
+  return { text: out, changes: how };
+};
+var SSB_BACK = null;
+ET.unrespell = function (text) {
+  if (!SSB_BACK) { SSB_BACK = {}; Object.keys(ET.SSB_FROM).forEach(function (k) { var v = ET.SSB_FROM[k]; if (v !== k && !SSB_BACK[v]) SSB_BACK[v] = k; }); }
+  var how = [], out = ET.tokens(text).map(function (t) {
+    if (!ET.isWord(t.t)) return t.t + t.sp;
+    var w = t.t.toLowerCase(), r = SSB_BACK[w];
+    if (!r && /or(s|ed|ing)?$/.test(w) && !ET.D.cmu[w.replace(/or(s|ed|ing)?$/, 'our$1')] === false) r = null;
+    if (!r && /([a-z])or(s|ed|ing|ite|able)?$/.test(w)) { var b = w.replace(/or(s|ed|ing|ite|able)?$/, 'our$1'); if (SSB_BACK[w.replace(/(s|ed|ing|ite|able)$/, '')]) r = SSB_BACK[w.replace(/(s|ed|ing|ite|able)$/, '')] + (w.match(/(s|ed|ing|ite|able)$/) || [''])[0]; }
+    if (!r && /iz(e|ed|es|ing|ation)$/.test(w)) r = w.replace(/iz(e|ed|es|ing|ation)$/, 'is$1');
+    if (!r) return t.t + t.sp;
+    how.push([t.t, r, 'British spelling']); return ET.caseLike(t.t, r) + t.sp;
+  }).join('');
+  return { text: out, changes: how };
+};
+function slangVar(k) { return { to: function (s) { return ET.slang(s, k, 'to'); }, from: function (s) { return ET.slang(s, k, 'from'); } }; }
+function yolaFrom(text) { var Y = (L.dialects && L.dialects.Yola) || {}, how = [], out = ET.tokens(text).map(function (t) { var y = Y[t.t.toLowerCase()]; if (ET.isWord(t.t) && y) { how.push([t.t, y[0][0], y[1].replace(/^M:/, 'through Middle English ').replace(/^O:/, 'through Old English ')]); return ET.caseLike(t.t, y[0][0]) + t.sp; } return t.t + t.sp; }).join(''); return { text: out, changes: how }; }
+ET.VARIETIES = {
+  anglish: { name: 'Anglish', to: function (s) { var r = ET.anglish(s); return { text: r.text, changes: r.words.filter(function (w) { return w.kind === 'attested' || w.kind === 'coined'; }).map(function (w) { return [w.w, w.out, w.kind === 'coined' ? 'coined Anglish word' : 'Anglish wordbook (' + ET.ORIGIN[w.o.c].short + ' word replaced)']; }) }; }, from: ET.fromAnglish },
+  scots: { name: 'Scots', to: ET.toScots, from: ET.fromScots },
+  yola: { name: 'Yola', to: ET.toYola, from: yolaFrom },
+  cockney: Object.assign({ name: 'Cockney rhyming slang' }, slangVar('cockney')),
+  polari: Object.assign({ name: 'Polari' }, slangVar('polari')),
+  cant: Object.assign({ name: 'Thieves\' cant' }, slangVar('cant')),
+  flash: Object.assign({ name: 'Convict flash' }, slangVar('flash')),
+  backslang: Object.assign({ name: 'Back slang' }, slangVar('backslang')),
+  basic: { name: 'Basic English', to: ET.toBasic, from: function (s) { return { text: s, changes: [] }; } },
+  shavian: { name: 'Shavian', to: function (s) { var r = ET.toAlphabet(s, 'shavian'); return { text: r.text, changes: r.missing.map(function (m) { return [m, m, 'not in the pronouncing dictionary']; }), alpha: true }; }, from: function (s) { var r = ET.fromAlphabet(s, 'shavian'); return { text: r.text, changes: [] }; } },
+  deseret: { name: 'Deseret', to: function (s) { var r = ET.toAlphabet(s, 'deseret'); return { text: r.text, changes: r.missing.map(function (m) { return [m, m, 'not in the pronouncing dictionary']; }), alpha: true }; }, from: function (s) { var r = ET.fromAlphabet(s, 'deseret'); return { text: r.text, changes: [] }; } },
+  webster: { name: 'American spelling', to: function (s) { var r = ET.respell(s, 'webster'); return { text: r.text, changes: r.changes.map(function (c) { return [c[0], c[1], 'Webster\'s spelling']; }) }; }, from: ET.unrespell },
+  ssb: { name: 'Simplified spelling (1906)', to: function (s) { var r = ET.respell(s, 'ssb'); return { text: r.text, changes: r.changes.map(function (c) { return [c[0], c[1], 'Simplified Spelling Board, 1906']; }) }; }, from: ET.unrespell }
+};
+/* any of the four periods or the varieties to any other, going through modern English */
+ET.translateAny = function (src, from, to, opt) {
+  var P = { mod: 1, eme: 1, me: 1, oe: 1 };
+  if (P[from] && P[to]) return ET.translate(src, from, to, opt);
+  var steps = [], words = [], mod = src, first = null;
+  if (P[from]) { if (from !== 'mod') { first = ET.translate(src, from, 'mod', opt); mod = first.text; steps.push('modern English'); } }
+  else { var a = ET.VARIETIES[from].from(src); mod = a.text; words = words.concat(a.changes); }
+  var text = mod, last = null, alpha = false;
+  if (P[to]) { if (to !== 'mod') { last = ET.translate(mod, 'mod', to, opt); text = last.text; } if (!P[from]) steps.push('modern English'); }
+  else { var b = ET.VARIETIES[to].to(mod); text = b.text; words = words.concat(b.changes); alpha = !!b.alpha; if (P[from] && from !== 'mod') steps.length = 1; }
+  var base = last || first;
+  return { text: text, from: from, to: to, variety: true, alpha: alpha, changes: words, inner: base, via: (P[from] && from !== 'mod') || (!P[from] && P[to] && to !== 'mod') || (!P[from] && !P[to]) ? mod : '' };
+};
 
 if (typeof module !== 'undefined') module.exports = ET;
 })(typeof window !== 'undefined' ? window : globalThis);

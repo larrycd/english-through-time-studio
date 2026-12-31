@@ -144,14 +144,14 @@ function dList() {
 }
 
 /* ---------------- Secret slang */
-makeSeg('slang', [['cockney', 'Cockney rhyming'], ['polari', 'Polari'], ['cant', 'Thieves\' cant'], ['flash', 'Flash (convict Australia)']], 'k', 'cockney', function () { sSetup(); doSlang(); });
+makeSeg('slang', [['cockney', 'Cockney rhyming'], ['backslang', 'Back slang'], ['polari', 'Polari'], ['cant', 'Thieves\' cant'], ['flash', 'Flash (convict Australia)']], 'k', 'cockney', function () { sSetup(); doSlang(); });
 makeSeg('sdir', [['to', 'English → slang'], ['from', 'slang → English']], 'd', 'to', doSlang);
-var S_SAMPLES = { cockney: 'Look at my wife going up the stairs with money in her pocket.', polari: 'Look at the good man with the pretty face and the wonderful hair.', cant: 'The man and woman drink in the alehouse at night and steal cheese and bread.', flash: 'The man will hide the stolen goods in the house before the magistrate sees his watch.' };
+var S_SAMPLES = { backslang: 'Look at the old woman and the boy with the police and the money.', cockney: 'Look at my wife going up the stairs with money in her pocket.', polari: 'Look at the good man with the pretty face and the wonderful hair.', cant: 'The man and woman drink in the alehouse at night and steal cheese and bread.', flash: 'The man will hide the stolen goods in the house before the magistrate sees his watch.' };
 function sSetup() { var k = segVal('slang', 'k'), S = ET.SLANG[k]; $('snote').innerHTML = '<b>' + esc(S.when) + '.</b> ' + esc(S.note); $('ssrc').value = S_SAMPLES[k]; segOn('sdir', 'd', 'to');
   $('slisth').textContent = S.name + ' (' + S.words.length + ' words)';
-  $('slist').innerHTML = '<table><thead><tr><th>English</th><th>Slang</th></tr></thead>' + S.words.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="w">' + esc(x[1]) + (x[2] ? ' <span class="hint">(often just "' + esc(x[2]) + '")</span>' : '') + '</td></tr>'; }).join('') + '</table>'; }
+  $('slist').innerHTML = '<table><thead><tr><th>English</th><th>Slang</th><th>Source</th></tr></thead>' + S.words.slice().sort(function (a, b) { return a[0].localeCompare(b[0]); }).map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="w">' + esc(x[1]) + (x[2] ? ' <span class="hint">(often just "' + esc(x[2]) + '")</span>' : '') + '</td><td class="hint">' + esc(x[3] || '') + '</td></tr>'; }).join('') + '</table>'; }
 $('sgo').onclick = doSlang; var st2 = null; $('ssrc').oninput = function () { clearTimeout(st2); st2 = setTimeout(doSlang, 350); };
-function doSlang() { var r = ET.slang($('ssrc').value, segVal('slang', 'k'), segVal('sdir', 'd')); $('sout').textContent = r.text; $('swords').innerHTML = r.changes.map(function (c) { return '<tr><td>' + esc(c[0]) + '</td><td class="w">' + esc(c[1]) + '</td></tr>'; }).join(''); }
+function doSlang() { var k = segVal('slang', 'k'), d = segVal('sdir', 'd'), r = ET.slang($('ssrc').value, k, d); $('sout').textContent = r.text; $('swords').innerHTML = r.changes.length ? r.changes.map(function (c) { return '<tr><td>' + esc(c[0]) + '</td><td class="w">' + esc(c[1]) + '</td></tr>'; }).join('') : '<tr><td class="hint">' + (d === 'to' ? 'None of these words is in the ' + esc(ET.SLANG[k].name) + ' list, so nothing changed. Slang replaced only certain words: try ' + esc(ET.SLANG[k].words.slice(0, 8).map(function (x) { return x[0]; }).join(', ')) + ' (the full list is on the right).' : 'No ' + esc(ET.SLANG[k].name) + ' words found. Is the direction right? (English → slang is the other button.)') + '</td></tr>'; }
 sSetup();
 
 /* ---------------- Australian English */
@@ -204,9 +204,59 @@ function doBasic() {
 }
 function bList() { var L2 = ET.basic850; $('blist').innerHTML = Object.keys(L2).map(function (c) { return '<h3>' + esc(c) + ' (' + L2[c].length + ')</h3><div style="font:15px/1.7 ETCA,serif">' + L2[c].map(esc).join(', ') + '</div>'; }).join(''); }
 
+/* ---------------- Dictionary: the version 1.1 word lists (called by ui.js) */
+function ent(head, cls, body, extra) { return '<div class="ent"><span class="hw ' + (cls || '') + '">' + esc(head) + '</span>' + body + (extra || '') + '</div>'; }
+window.loreDict = function (src, dir, q) {
+  var box = $('dres'); if (!LORE.ready) { box.innerHTML = '<span class="loading">Still loading the word lists…</span>'; return; }
+  if (!q) { box.innerHTML = ''; return; }
+  var w = q.toLowerCase(), out = [], A = ET.L.anglish, Y = ET.L.dialects.Yola, S = ET.L.dialects.Scots;
+  if (src === 'ang') {
+    if (dir === 'en') {
+      var an = ET.analyze(w), lem = (an.find(function (x) { return A[x.lemma] || ET.ANGLISH_PICK[x.lemma]; }) || { lemma: w }).lemma, e = A[lem], o = ET.originOf(lem);
+      if (e || ET.ANGLISH_PICK[lem]) out.push(ent(lem, '', '<span class="pos">' + esc(e ? e[0] : '') + '</span><span class="hint"> ' + esc(oc(o.c).name) + '</span><ol>' + (ET.ANGLISH_PICK[lem] ? '<li><b>' + esc(ET.ANGLISH_PICK[lem]) + '</b> <span class="hint">the studio\'s first choice</span></li>' : '') + (e && e[1].length ? '<li>real Germanic words: ' + esc(e[1].join(', ')) + '</li>' : '') + (e && e[2].length ? '<li>coined by Anglish writers: ' + esc(e[2].join(', ')) + '</li>' : '') + '</ol>', o.chain && o.chain.length ? '<div class="ety">' + esc(chainText(o)) + '</div>' : ''));
+      else if (ET.ORIGIN[o.c] && ET.ORIGIN[o.c].native) out.push(ent(w, '', '<div class="hint">Already Germanic (' + esc(oc(o.c).name) + '), so it is Anglish as it stands.</div>'));
+    } else {
+      Object.keys(A).forEach(function (k) { if (out.length < 40 && (A[k][1].indexOf(w) >= 0 || A[k][2].indexOf(w) >= 0)) out.push(ent(w, '', '<span class="hint"> = </span><b>' + esc(k) + '</b> <span class="hint">(' + (A[k][1].indexOf(w) >= 0 ? 'a real Germanic word' : 'coined') + ')</span>')); });
+      Object.keys(ET.ANGLISH_PICK).forEach(function (k) { if (ET.ANGLISH_PICK[k] === w && !A[k]) out.push(ent(w, '', '<span class="hint"> = </span><b>' + esc(k) + '</b>')); });
+    }
+  } else if (src === 'sco') {
+    if (dir === 'en') { if (ET.SCOTS[w]) out.push(ent(ET.SCOTS[w], '', '<span class="hint">Scots for </span><b>' + esc(w) + '</b> <span class="hint">(studio word list)</span>')); Object.keys(S).forEach(function (k) { if (S[k][0].indexOf(w) >= 0 && out.length < 30) out.push(ent(k, '', '<span class="hint">Scots, from ' + esc(S[k][1].replace(/^M:/, 'Middle English ').replace(/^O:/, 'Old English ')) + ', like English </span><b>' + esc(S[k][0].join(', ')) + '</b>')); }); }
+    else { Object.keys(ET.SCOTS).forEach(function (k) { if (ET.SCOTS[k] === w) out.push(ent(w, '', '<span class="hint"> = </span><b>' + esc(k) + '</b> <span class="hint">(studio word list)</span>')); }); if (S[w]) out.push(ent(w, '', '<span class="hint">from ' + esc(S[w][1].replace(/^M:/, 'Middle English ').replace(/^O:/, 'Old English ')) + ', like English </span><b>' + esc(S[w][0].join(', ')) + '</b>')); var oS = ET.originOf(w); }
+  } else if (src === 'yola') {
+    Object.keys(Y).forEach(function (k) { if (out.length < 40 && (dir === 'en' ? Y[k][0].indexOf(w) >= 0 : k === w || k.indexOf(w) === 0)) out.push(ent(k, '', '<span class="hint">Yola, from ' + esc(Y[k][1].replace(/^M:/, 'Middle English ').replace(/^O:/, 'Old English ')) + ', like English </span><b>' + esc(Y[k][0].join(', ')) + '</b>')); });
+  } else if (src === 'slang') {
+    Object.keys(ET.SLANG).forEach(function (k) { ET.SLANG[k].words.forEach(function (x) { var hit = dir === 'en' ? x[0].toLowerCase() === w : (x[1].toLowerCase().indexOf(w) >= 0 || (x[2] && x[2].toLowerCase() === w)); if (hit) out.push(ent(dir === 'en' ? x[1] : x[1], '', '<span class="pos">' + esc(ET.SLANG[k].name) + '</span><span class="hint"> = </span><b>' + esc(x[0]) + '</b>' + (x[2] ? ' <span class="hint">(often just "' + esc(x[2]) + '")</span>' : ''), '<div class="ety">' + esc(ET.SLANG[k].when) + '</div>')); }); });
+  } else if (src === 'aus') {
+    ET.AUSSIE.forEach(function (a) { if ((a[0] + ' ' + a[1]).toLowerCase().indexOf(w) >= 0) out.push(ent(a[0], '', '<span class="pos">' + esc(a[3]) + ' · first written ' + esc(a[2]) + '</span><ol><li>' + esc(a[1]) + '</li></ol>')); });
+  } else if (src === 'basic') {
+    var cat = null; Object.keys(ET.basic850).forEach(function (c) { if (ET.basic850[c].indexOf(w) >= 0) cat = c; });
+    var bc = ET.basicCheck(w, ET.basic850).words[0];
+    out.push(ent(w, '', cat ? '<span class="pos">one of the 850: ' + esc(cat) + '</span>' : bc && bc.ok ? '<span class="pos">allowed (' + esc(bc.ok) + ')</span>' : '<span class="bad"> not in Basic English</span>' + (bc && bc.swap ? ' <span class="hint">say instead:</span> <b>' + esc(bc.swap) + '</b>' : '')));
+  } else if (src === 'ety') {
+    var f = ET.family(w), o2 = f.o;
+    if (o2.c !== '?') out.push(ent(o2.word || w, '', '<span class="pos">' + esc(oc(o2.c).name) + '</span>', '<div class="ety">' + esc(chainText(o2) || o2.how) + '</div>' + (f.pie ? '<div class="ety">Proto-Indo-European root ' + esc(f.pie) + (f.relatives.length ? '; English relatives: ' + esc(f.relatives.map(function (r) { return r.w; }).join(', ')) : '') + '</div>' : '') + '<div class="ety"><a href="#" onclick="$(\'osrc\').value=\'' + esc(w).replace(/'/g, '') + '\';show(\'origins\');doOrigins();return false">See the family tree →</a></div>'));
+  }
+  box.innerHTML = out.length ? out.join('') : '<div class="hint">Nothing found for "' + esc(q) + '" in this list.</div>';
+};
+window.DICT_HINT = { ang: 'Anglish wordbook (Anglish Moot, CC BY-SA): type an English word to find its Anglish, or an Anglish word to find what it stands for.', sco: 'The studio\'s Scots list, plus Scots words matched through Middle English (Wiktionary).', yola: '725 Yola words matched to English through Middle English.', slang: 'Cockney rhyming slang, back slang, Polari, thieves\' cant and convict flash: the studio\'s lists plus Hotten (1874), Vaux (1812), B. E. (c. 1698) and Grose (1811).', aus: 'Australian words and where they came from.', basic: 'Is the word one of Ogden\'s 850?', ety: 'Where an English word came from (22,000 Wiktionary word histories).' };
+
+/* ---------------- Examples: show each verse in a variety too */
+(function () {
+  var sel = document.createElement('select'); sel.id = 'xvar';
+  sel.innerHTML = '<option value="">and also in…</option>' + [['anglish', 'Anglish'], ['scots', 'Scots'], ['yola', 'Yola'], ['cockney', 'Cockney rhyming slang'], ['backslang', 'Back slang'], ['basic', 'Basic English'], ['shavian', 'Shavian'], ['deseret', 'Deseret'], ['webster', 'American spelling'], ['ssb', '1906 spelling']].map(function (x) { return '<option value="' + x[0] + '">and also in ' + x[1] + '</option>'; }).join('');
+  $('xgo').insertAdjacentElement('beforebegin', sel);
+  sel.onchange = function () { doExamples(); };
+})();
+window.exampleExtra = function (v) {
+  var k = $('xvar').value; if (!k || !LORE.ready) return '';
+  var modern = v[1][5] || v[1][4]; if (!modern) return '';
+  var r = ET.VARIETIES[k].to(modern);
+  return '<div class="col"><div class="lab">' + esc(ET.VARIETIES[k].name) + ' <span class="hint">(the studio\'s rendering of the ' + (v[1][5] ? 'modern' : 'King James') + ' text)</span></div><div class="tx ' + (k === 'shavian' || k === 'deseret' ? 'alpha' : '') + '" style="' + (k === 'shavian' || k === 'deseret' ? 'font-size:22px' : '') + '">' + esc(r.text) + '</div></div>';
+};
+
 /* ---------------- loading (called by ui.js once the dictionaries are in) */
 window.loreReady = async function () {
-  for (var n of ['origins', 'anglish', 'dialects']) ET.loadLore(n, await j('data/' + n + '.json'));
+  for (var n of ['origins', 'anglish', 'dialects', 'slang']) ET.loadLore(n, await j('data/' + n + '.json'));
   ET.basic850 = await j('data/basic850.json');
   LORE.ready = true;
   hSetup(); dSetup(); bList();

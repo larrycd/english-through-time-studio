@@ -11,13 +11,16 @@ ET.SCRIPTS = {
   fell: { font: 'fe', name: 'Early Modern print', note: 'IM Fell English (c. 1670 type): long s, u/v and i/j as printers used them before about 1630' },
   black: { font: 'bl', name: 'Blackletter', note: 'UnifrakturMaguntia: the Gothic hand and type of late Middle English, with thorn (þ) and yogh (ȝ)' },
   insular: { font: 'un', name: 'Insular uncial', note: 'Uncial Antiqua: a rounded book hand in the spirit of Anglo-Saxon manuscripts, with wynn (ƿ) and the Tironian et (⁊)' },
-  runes: { font: 'ru', name: 'Anglo-Saxon runes', note: 'Noto Sans Runic: the futhorc, spelled letter by letter from Old English, words divided by ᛫' }
+  runes: { font: 'ru', name: 'Anglo-Saxon runes', note: 'Noto Sans Runic: the futhorc, spelled letter by letter from Old English, words divided by ᛫' },
+  shavian: { font: 'sh', name: 'Shavian', note: 'Noto Sans Shavian: George Bernard Shaw\'s alphabet (1960), one letter per sound, spelled from each word\'s pronunciation in modern English; · marks a name' },
+  deseret: { font: 'de', name: 'Deseret', note: 'Noto Sans Deseret: the Utah alphabet of 1854, one letter per sound, spelled from each word\'s pronunciation in modern English' }
 };
 ET.SCRIPT_OPTS = {
   fell: [['longs', 'Long s (ſ) inside words', true], ['uv', 'v at the start of words, u inside (vnto, haue)', true], ['ij', 'i for j (Iesus, iudge)', true]],
   black: [['thorn', 'þ for th', true], ['yogh', 'ȝ for gh and for y before a vowel', true], ['uv', 'v at the start of words, u inside', true], ['et', '⁊ for "and"', false]],
   insular: [['wynn', 'ƿ for w', true], ['thorn', 'þ for th', true], ['et', '⁊ for "and"', true], ['marks', 'Keep the editors\' marks (ā, ċ, ġ)', false]],
   runes: [['sep', 'Divide words with ᛫', true]],
+  shavian: [], deseret: [],
   modern: []
 };
 function optsFor(script, o) { var r = {}; (ET.SCRIPT_OPTS[script] || []).forEach(function (x) { r[x[0]] = o && o[x[0]] !== undefined ? !!o[x[0]] : x[2]; }); return r; }
@@ -30,6 +33,7 @@ var UNRUNE = { 'ᚦ': 'þ', 'ᛝ': 'ng', 'ᛠ': 'ea', 'ᛇ': 'eo', 'ᛡ': 'io', 
 /* the text as it is written in a script */
 ET.scriptText = function (text, script, o) {
   o = optsFor(script, o); var s = String(text).replace(/\r/g, '');
+  if ((script === 'shavian' || script === 'deseret') && ET.toAlphabet) return /[\u{10400}-\u{1047F}]/u.test(s) ? s : ET.toAlphabet(s, script).text;
   if (script === 'fell') {
     if (o.ij) s = s.replace(/j/g, 'i').replace(/J/g, 'I');
     if (o.uv) s = mapWords(s, function (w) { return w.replace(/^u/, 'v').replace(/^U/, 'V').replace(/(.)v/g, '$1u'); });
@@ -68,6 +72,7 @@ ET.scriptText = function (text, script, o) {
 };
 /* writing in a script back to ordinary letters */
 ET.plainText = function (text, script) {
+  if ((script === 'shavian' || script === 'deseret') && ET.fromAlphabet) return ET.fromAlphabet(text, script).text;
   var s = String(text);
   if (script === 'runes') return s.split('').map(function (c) { return UNRUNE[c] !== undefined ? UNRUNE[c] : c; }).join('').replace(/ {2,}/g, ' ');
   return s.replace(/ſ/g, 's').replace(/ƿ/g, 'w').replace(/Ƿ/g, 'W').replace(/⁊/g, 'and');
@@ -80,7 +85,9 @@ ET.READ_ALPHABET = {
   fell: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzſœŒ0123456789&' + SPECIAL + PUNCT,
   black: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&' + SPECIAL + PUNCT,
   insular: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzāēīōūȳǣĀĒĪŌŪȲǢċġ0123456789' + SPECIAL + PUNCT,
-  runes: 'ᚠᚢᚦᚩᚱᚳᚷᚹᚻᚾᛁᛄᛇᛈᛉᛋᛏᛒᛖᛗᛚᛝᛟᛞᚪᚫᚣᛡᛠᛣ᛫᛬'
+  runes: 'ᚠᚢᚦᚩᚱᚳᚷᚹᚻᚾᛁᛄᛇᛈᛉᛋᛏᛒᛖᛗᛚᛝᛟᛞᚪᚫᚣᛡᛠᛣ᛫᛬',
+  shavian: Array.from({ length: 48 }, function (_, i) { return String.fromCodePoint(0x10450 + i); }).join('') + '·0123456789' + PUNCT,
+  deseret: Array.from({ length: 80 }, function (_, i) { return String.fromCodePoint(0x10400 + i); }).join('') + '0123456789' + PUNCT
 };
 
 /* ================================================================ fonts and shaping (HarfBuzz) */

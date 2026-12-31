@@ -4,7 +4,7 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 var READY = { fonts: false, dict: false };
 var PN = { oe: 'Old English', me: 'Middle English', eme: 'Early Modern', mod: 'Modern English' };
-var SCRIPT_CLASS = { modern: 'ca', fell: 'fe', black: 'bl', insular: 'un', runes: 'ru' };
+var SCRIPT_CLASS = { modern: 'ca', fell: 'fe', black: 'bl', insular: 'un', runes: 'ru', shavian: 'sh', deseret: 'de' };
 async function j(u) { var r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); }
 async function buf(u) { var r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
 function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
@@ -29,7 +29,7 @@ function show(v) {
     var hb = hbjs(await createHarfBuzz({ locateFile: function (f) { return 'vendor/' + f; } }));
     ET.setShaper(hb);
     ET.loadGlyphs(await j('data/glyphs.json'));
-    for (var k of ['ca', 'fe', 'bl', 'un', 'ru']) ET.loadFont(k, await buf('fonts/ET' + k.toUpperCase() + '.ttf'));
+    for (var k of ['ca', 'fe', 'bl', 'un', 'ru', 'sh', 'de']) ET.loadFont(k, await buf('fonts/ET' + k.toUpperCase() + '.ttf'));
     READY.fonts = true;
     $('ver').textContent = 'loading dictionaries…';
     ET.load('cmu', await (await fetch('data/cmu.tsv')).text());
@@ -50,9 +50,12 @@ function show(v) {
 function needDict(el) { if (READY.dict) return false; $(el).innerHTML = '<span class="loading">Still loading the dictionaries…</span>'; return true; }
 
 /* ---------------- Translate */
-var PER = [['mod', 'Modern'], ['eme', 'Early Modern (1500–1700)'], ['me', 'Middle English (1150–1500)'], ['oe', 'Old English (450–1150)']];
+var PER = [['mod', 'Modern'], ['eme', 'Early Modern (1500–1700)'], ['me', 'Middle English (1150–1500)'], ['oe', 'Old English (450–1150)'],
+  ['anglish', 'Anglish'], ['scots', 'Scots'], ['yola', 'Yola'], ['cockney', 'Cockney'], ['backslang', 'Back slang'], ['polari', 'Polari'], ['cant', 'Thieves\' cant'], ['flash', 'Convict flash'], ['basic', 'Basic English'], ['shavian', 'Shavian'], ['deseret', 'Deseret'], ['webster', 'American spelling'], ['ssb', '1906 spelling']];
+PN.anglish = 'Anglish'; PN.scots = 'Scots'; PN.yola = 'Yola'; PN.cockney = 'Cockney rhyming slang'; PN.backslang = 'Back slang'; PN.polari = 'Polari'; PN.cant = 'Thieves\' cant'; PN.flash = 'Convict flash'; PN.basic = 'Basic English'; PN.shavian = 'Shavian'; PN.deseret = 'Deseret'; PN.webster = 'American spelling'; PN.ssb = '1906 simplified spelling';
 makeSeg('tfrom', PER, 'p', 'mod', function (v) { if (v === segVal('tto', 'p')) segOn('tto', 'p', v === 'mod' ? 'eme' : 'mod'); doTranslate(); });
 makeSeg('tto', PER, 'p', 'eme', function (v) { if (v === segVal('tfrom', 'p')) segOn('tfrom', 'p', v === 'mod' ? 'eme' : 'mod'); doTranslate(); });
+['tfrom', 'tto'].forEach(function (id) { var b = document.querySelector('#' + id + ' button[data-p=anglish]'); if (b) b.insertAdjacentHTML('beforebegin', '<span class="hint" style="align-self:center;padding:0 8px;border-right:1px solid var(--line)">other Englishes:</span>'); });
 var SAMPLES = [
   ['mod', 'Do you know where the king went? I do not know, but he will come home tomorrow.'],
   ['mod', 'She has a good heart and she loves her children.'],
@@ -73,12 +76,25 @@ $('tswap').onclick = function () { var f = segVal('tfrom', 'p'), t = segVal('tto
 $('tback').onclick = $('tswap').onclick;
 $('tcopy').onclick = function () { navigator.clipboard.writeText($('tout').textContent); };
 var LAST_T = null;
-var SCRIPT_FOR = { oe: 'insular', me: 'black', eme: 'fell', mod: 'modern' };
+var SCRIPT_FOR = { oe: 'insular', me: 'black', eme: 'fell', mod: 'modern', shavian: 'shavian', deseret: 'deseret' };
 $('ttowrite').onclick = function () { if (!LAST_T) return; $('wsrc').value = LAST_T.text; W.script = SCRIPT_FOR[LAST_T.to] || 'modern'; W.opts = {}; segOn('wscript', 's', W.script); show('write'); };
-$('ttopron').onclick = function () { if (!LAST_T) return; $('psrc').value = LAST_T.text; segOn('plang', 'p', LAST_T.to); show('pron'); doPron(); };
+$('ttopron').onclick = function () { if (!LAST_T) return; var pm = { scots: 'sco', anglish: 'ang', shavian: 'alpha', deseret: 'alpha', oe: 'oe', me: 'me', eme: 'eme', mod: 'mod' }; $('psrc').value = LAST_T.text; segOn('plang', 'p', pm[LAST_T.to] || 'mod'); show('pron'); doPron(); };
 function doTranslate() {
   if (needDict('tout')) return;
-  var from = segVal('tfrom', 'p'), to = segVal('tto', 'p'), src = $('tsrc').value;
+  var from = segVal('tfrom', 'p'), to = segVal('tto', 'p'), src = $('tsrc').value, P4 = { mod: 1, eme: 1, me: 1, oe: 1 };
+  if (!P4[from] || !P4[to]) {
+    if (!window.LORE || !LORE.ready) { $('tout').innerHTML = '<span class="loading">Still loading the word lists…</span>'; return; }
+    var v = ET.translateAny(src, from, to, { you: $('tyou').value, archaic: $('tarch').checked });
+    LAST_T = v;
+    $('tout').textContent = v.text; $('tout').className = 'big ' + (to === 'shavian' || to === 'deseret' ? 'alpha' : 'ca');
+    $('trate').textContent = 'Rough guide'; $('trate').className = 'rating rough';
+    $('trate2').textContent = 'word lists and rules, not a native speaker' + (v.changes.length ? ' · ' + v.changes.length + ' word' + (v.changes.length === 1 ? '' : 's') + ' changed' : ' · nothing to change in this text');
+    var notes = { anglish: 'Borrowed French, Latin and Greek words swapped for Germanic ones from the Anglish Moot wordbook.', scots: 'A broad Lowland Scots rendering from the studio\'s word list and sound rules.', yola: 'Yola words matched through the Middle English word they share with modern English; some may be the wrong sense.', cockney: 'Only words in the rhyming-slang lists change (studio list and Hotten, 1874).', backslang: 'Words in Hotten\'s back-slang glossary, and other words spelled backwards as the costermongers did.', polari: 'Only words in the Polari list change.', cant: 'Only words in the cant lists change (studio list, B. E. c. 1698 and Grose 1811).', flash: 'Only words in the flash lists change (studio list and Vaux 1812).', basic: 'Words outside Ogden\'s 850 replaced where the studio knows a Basic way to say them.', shavian: 'Spelled from the pronouncing dictionary (sounds, not letters).', deseret: 'Spelled from the pronouncing dictionary (sounds, not letters).', webster: 'British spellings changed to Webster\'s American ones.', ssb: 'Spellings from the 1906 Simplified Spelling Board list.' };
+    $('tchecks').innerHTML = [from, to].filter(function (x) { return notes[x]; }).map(function (x) { return '<li>' + esc(PN[x] + ': ' + notes[x]) + '</li>'; }).join('') + (v.inner ? '<li>Old, Middle and Early Modern English go through the studio\'s period translator (' + esc(ET.RATING[v.inner.rating].split(':')[0]) + ').</li>' : '');
+    $('tvia').textContent = v.via ? 'Through modern English: ' + v.via : '';
+    $('twords').innerHTML = v.changes.map(function (c) { return '<tr><td class="w">' + esc(c[0]) + '</td><td class="w ' + (to === 'shavian' || to === 'deseret' ? 'alpha' : '') + '">' + esc(c[1]) + '</td><td>' + esc(c[2] || '') + '</td></tr>'; }).join('') || '<tr><td class="hint">No words changed.</td></tr>';
+    return;
+  }
   var r = ET.translate(src, from, to, { you: $('tyou').value, archaic: $('tarch').checked });
   LAST_T = r;
   $('tout').textContent = r.text; $('tout').className = 'big ' + (to === 'oe' ? 'ca' : 'ca');
@@ -125,7 +141,7 @@ function updateWrite() {
 }
 function norm(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/ ?([᛫᛬]) ?/g, '$1'); } // a runic line may break next to a word divider
 function checkWrite(text) {
-  var seq = ++W.seq, want = norm(text.split('').filter(function (c) { return !ET.missing(c, W.script).length || /\s/.test(c); }).join(''));
+  var seq = ++W.seq, want = norm(Array.from(text).filter(function (c) { return !ET.missing(c, W.script).length || /\s/.test(c); }).join(''));
   var r = ET.readSVG(W.svg), got = r.ok ? norm(r.text) : '';
   var ok1 = r.ok && got === want && r.script === W.script;
   $('chk1').className = 'badge ' + (ok1 ? 'ok' : 'bad'); $('chk1').textContent = ok1 ? '✓ SVG reads back exactly' : '✗ SVG read-back differs';
@@ -162,8 +178,8 @@ $('exJpg').onclick = function () { exportRaster('jpeg'); };
 $('cpText').onclick = function () { navigator.clipboard.writeText(W.text); };
 
 /* ---------------- Dictionary */
-makeSeg('dlang', [['oe', 'Old English'], ['me', 'Middle English']], 'l', 'oe', function () { doDict(); });
-makeSeg('ddir', [['old', 'Old word → English'], ['en', 'English word → old']], 'd', 'old', function () { doDict(); });
+makeSeg('dlang', [['oe', 'Old English'], ['me', 'Middle English'], ['ang', 'Anglish'], ['sco', 'Scots'], ['yola', 'Yola'], ['slang', 'Slang'], ['aus', 'Australian'], ['basic', 'Basic English'], ['ety', 'Word origins']], 'l', 'oe', function () { doDict(); });
+makeSeg('ddir', [['old', 'Their word → English'], ['en', 'English word → theirs']], 'd', 'old', function () { doDict(); });
 var dt = null; $('dq').oninput = function () { clearTimeout(dt); dt = setTimeout(doDict, 250); };
 function entryHTML(r, period, why) {
   var R = ET.ROW, g = r[R.g], forms = r[R.f] || [], ex = r[R.ex] || [];
@@ -179,6 +195,9 @@ function entryHTML(r, period, why) {
 }
 function doDict() {
   if (needDict('dres')) return;
+  if (!window.DHINT0) window.DHINT0 = $('dhint').textContent;
+  $('dhint').textContent = (window.DICT_HINT && DICT_HINT[segVal('dlang', 'l')]) || DHINT0;
+  if (segVal('dlang', 'l') !== 'oe' && segVal('dlang', 'l') !== 'me') { if (window.loreDict) loreDict(segVal('dlang', 'l'), segVal('ddir', 'd'), $('dq').value.trim()); return; }
   var period = segVal('dlang', 'l'), dir = segVal('ddir', 'd'), q = $('dq').value.trim(), dn = ET.dictName(period), I = ET.D.idx[dn], rows = ET.D[dn], R = ET.ROW;
   if (!q) { $('dres').innerHTML = ''; return; }
   var out = [], seen = {};
@@ -206,14 +225,14 @@ function doExamples(rand) {
   else list = ET.examples(q, $('xcol').value === '' ? undefined : +$('xcol').value, 40);
   var re = q ? new RegExp('(\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b)', 'gi') : null;
   $('xres').innerHTML = list.length ? list.map(function (v) {
-    return '<div class="verse"><div class="ref">' + esc(v[0]) + '</div>' + v[1].map(function (t, i) { if (!t) return ''; var h = esc(t); if (re) h = h.replace(re, '<span class="hit">$1</span>'); return '<div class="col"><div class="lab">' + esc(cols[i]) + '</div><div class="tx">' + h + '</div></div>'; }).join('') + '</div>';
+    return '<div class="verse"><div class="ref">' + esc(v[0]) + '</div>' + v[1].map(function (t, i) { if (!t) return ''; var h = esc(t); if (re) h = h.replace(re, '<span class="hit">$1</span>'); return '<div class="col"><div class="lab">' + esc(cols[i]) + '</div><div class="tx">' + h + '</div></div>'; }).join('') + (window.exampleExtra ? exampleExtra(v) : '') + '</div>';
   }).join('') + (list.length >= 40 ? '<div class="hint">First 40 verses shown.</div>' : '') : '<div class="hint">No verse contains "' + esc(q) + '".</div>';
 }
 $('xgo').onclick = function () { doExamples(); }; $('xrand').onclick = function () { doExamples(true); };
 $('xq').onkeydown = function (e) { if (e.key === 'Enter') doExamples(); };
 
 /* ---------------- Pronounce */
-makeSeg('plang', [['oe', 'Old English (c. 1000)'], ['me', 'Middle English (Chaucer, c. 1390)'], ['eme', 'Early Modern (Shakespeare, c. 1600)'], ['mod', 'Modern (British)']], 'p', 'me', function () { doPron(); });
+makeSeg('plang', [['oe', 'Old English (c. 1000)'], ['me', 'Middle English (Chaucer, c. 1390)'], ['eme', 'Early Modern (Shakespeare, c. 1600)'], ['mod', 'Modern (British)'], ['sco', 'Scots'], ['ang', 'Anglish'], ['alpha', 'Shavian / Deseret']], 'p', 'me', function () { doPron(); });
 $('pgo').onclick = function () { doPron(); };
 var PR = null;
 async function doPron() {
@@ -224,12 +243,12 @@ async function doPron() {
     PR = await ET.textIPA(text, period); PR.period = period;
     $('pipa').textContent = '[' + PR.ipa + ']';
     $('pwords').innerHTML = PR.words.map(function (w) { return '<div class="pw"><div class="t">' + esc(w.w) + '</div><div class="i">' + esc(w.ipa) + '</div><div class="s">' + esc(w.src) + '</div></div>'; }).join('');
-    $('pnote').textContent = { oe: 'Old English as reconstructed for around the year 1000: every letter is sounded (cniht has its k), h before a consonant or at the end of a syllable is the "ch" of loch, y is a rounded ü, and long vowels are held. The voice is a Swedish one, which has these sounds.', me: 'Chaucer\'s London English as reconstructed: final -e is a light "uh", gh is the "ch" of loch, vowels have their European values ("name" rhymes with "calmer"), and every r is rolled. The voice is a Swedish one, which has these sounds.', eme: 'Shakespeare\'s English as reconstructed around 1600, starting from today\'s British pronunciation: r is sounded after vowels, "time" and "house" begin near "uh", and "meat" and "name" have a long e. A reconstruction, not a recording.', mod: 'Today\'s British English from eSpeak NG.' }[period];
+    $('pnote').textContent = { oe: 'Old English as reconstructed for around the year 1000: every letter is sounded (cniht has its k), h before a consonant or at the end of a syllable is the "ch" of loch, y is a rounded ü, and long vowels are held. The voice is a Swedish one, which has these sounds.', me: 'Chaucer\'s London English as reconstructed: final -e is a light "uh", gh is the "ch" of loch, vowels have their European values ("name" rhymes with "calmer"), and every r is rolled. The voice is a Swedish one, which has these sounds.', eme: 'Shakespeare\'s English as reconstructed around 1600, starting from today\'s British pronunciation: r is sounded after vowels, "time" and "house" begin near "uh", and "meat" and "name" have a long e. A reconstruction, not a recording.', mod: 'Today\'s British English from eSpeak NG.' , sco: 'Scots read by eSpeak NG\'s Scottish English voice: a broad guide to the sounds (rolled r, the ch of loch, no diphthong in hoose), not a native Scots speaker.', ang: 'Anglish is modern English with Germanic words, so it is read in modern British English.', alpha: 'Shavian and Deseret spell sounds, so the text is turned back into English words and read in modern British English. You can also type English here.' }[period];
     $('pstat').textContent = '';
   } catch (e) { $('pstat').textContent = 'Could not make IPA: ' + e.message; }
 }
 async function speak(ipa, period, statusEl) {
-  var r = await ET.speakIPA(ipa, period, +$('pspeed').value);
+  var r = ET.VARIETY_VOICE[period] ? await ET.speakText(PR && PR.plain !== undefined ? PR.plain : ET.varietyText(ipa, period), ET.VARIETY_VOICE[period], +$('pspeed').value) : await ET.speakIPA(ipa, period, +$('pspeed').value);
   var url = URL.createObjectURL(new Blob([r.wav], { type: 'audio/wav' }));
   $('paudio').src = url; $('paudio').style.display = 'block'; await $('paudio').play().catch(function () { });
   if (statusEl) statusEl.textContent = r.dropped.length ? 'Sounds the voice does not have were left out: ' + r.dropped.join(' ') : '';
@@ -382,6 +401,8 @@ async function runTests() {
       check('Scots: "I do not know" → "A dinnae ken"', /A dinnae ken/.test(ET.toScots('I do not know').text), ET.toScots('I do not know').text);
       check('Scots → English: "auld" → old, "hame" → home', /old home/.test(ET.fromScots('auld hame').text), ET.fromScots('auld hame').text);
       check('Yola: day is "die"', /die/i.test(ET.toYola('day').text), ET.toYola('day').text);
+      check('Back slang: boy → yob, police → ecilop', /yob/.test(ET.slang('the boy and the police', 'backslang', 'to').text) && /ecilop/.test(ET.slang('the boy and the police', 'backslang', 'to').text));
+      check('Slang lists include the public-domain glossaries (Hotten, Vaux, B. E., Grose)', ET.SLANG.cockney.words.length > 150 && ET.SLANG.cant.words.length > 600 && ET.SLANG.flash.words.length > 300 && ET.SLANG.backslang.words.length > 100, Object.keys(ET.SLANG).map(function (k) { return k + ' ' + ET.SLANG[k].words.length; }).join(', '));
       check('Cockney: stairs → apples and pears', /apples and pears/.test(ET.slang('up the stairs', 'cockney', 'to').text));
       check('Cockney back: "use your loaf" → head', /head/.test(ET.slang('use your loaf', 'cockney', 'from').text));
       check('Polari: bona omee → good man', /good man/i.test(ET.slang('bona omee', 'polari', 'from').text));
@@ -394,10 +415,32 @@ async function runTests() {
       check('Basic English: "purchase" is outside, with a Basic way to say it', ET.basicCheck('purchase', ET.basic850).words[0].swap === 'get for money');
       check('Basic English list has 850 words', Object.keys(ET.basic850).reduce(function (s, k) { return s + ET.basic850[k].length; }, 0) === 850);
       var vsp = await ET.speakIPA(ET.vowelShift('name').stages[0], 'me'); check('vowel shift: Chaucer\'s "name" spoken (' + vsp.wav.length.toLocaleString('en-AU') + ' bytes)', vsp.wav.length > 5000);
+      // version 1.1.1: every variety in the main translator, the dictionary, Write, Examples and Pronounce
+      var T1 = ET.translateAny('Knowest thou not that I am thy father?', 'eme', 'scots', { you: 'thou' });
+      check('Translate: Early Modern → Scots goes through modern English', /faither/.test(T1.text) && !!T1.via, T1.text);
+      var T2 = ET.translateAny('The leadership made known a new policy as the folk called for fairness.', 'anglish', 'mod', {});
+      check('Translate: Anglish → modern', T2.text === 'The government announced a new policy as the people demanded justice.', T2.text);
+      check('Translate: Scots → modern ("A dinnae ken" → "I don\'t know")', /^I don't know/.test(ET.translateAny('A dinnae ken whaur ma auld mither went.', 'scots', 'mod', {}).text), ET.translateAny('A dinnae ken whaur ma auld mither went.', 'scots', 'mod', {}).text);
+      check('Translate: modern → Cockney', /apples and pears/.test(ET.translateAny('Go up the stairs.', 'mod', 'cockney', {}).text));
+      check('Translate: modern → Shavian → modern', ET.translateAny(ET.translateAny('The cat sat on the mat.', 'mod', 'shavian', {}).text, 'shavian', 'mod', {}).text === 'The cat sat on the mat.');
+      check('Translate: modern → Basic English (purchase → get for money)', /get for money/.test(ET.translateAny('I will purchase it.', 'mod', 'basic', {}).text), ET.translateAny('I will purchase it.', 'mod', 'basic', {}).text);
+      check('Translate: American spelling and back', ET.translateAny(ET.translateAny('The colour of the theatre.', 'mod', 'webster', {}).text, 'webster', 'mod', {}).text === 'The colour of the theatre.');
+      check('Translate: Old English → Anglish', /king/i.test(ET.translateAny('Se cyning is eald.', 'oe', 'anglish', {}).text));
+      loreDict('ang', 'en', 'science'); check('Dictionary: Anglish for science is lore', /lore/.test($('dres').textContent));
+      loreDict('sco', 'old', 'bairn'); check('Dictionary: Scots bairn = child', /child/.test($('dres').textContent));
+      loreDict('slang', 'old', 'loaf of bread'); check('Dictionary: slang "loaf of bread" = head', /head/.test($('dres').textContent));
+      loreDict('ety', 'old', 'sky'); check('Dictionary: word origin of sky is Old Norse', /Norse/.test($('dres').textContent));
+      loreDict('basic', 'old', 'enter'); check('Dictionary: "enter" is not Basic, say "go into"', /go into/.test($('dres').textContent));
+      $('dres').innerHTML = '';
+      check('Examples: a verse shown in Anglish too', /Anglish/.test((function () { $('xvar').value = 'anglish'; return exampleExtra(['John 1:1', ['', '', '', '', 'In the beginning was the Word', 'In the beginning was the Word, and the Word was with God']]); })())); $('xvar').value = '';
+      var sco = await ET.textIPA('the hoose is auld', 'sco'); check('Pronounce: Scots IPA from the Scottish English voice', sco.voice === 'en-gb-scotland' && sco.ipa.length > 5, sco.ipa);
+      var scw = await ET.speakText('the hoose is auld', 'en-gb-scotland'); check('Pronounce: Scots spoken (' + scw.wav.length.toLocaleString('en-AU') + ' bytes)', scw.wav.length > 5000);
+      var shp = await ET.textIPA(ET.toAlphabet('good morning', 'shavian').text, 'alpha'); check('Pronounce: Shavian read back as English', /good morning/i.test(shp.plain), shp.plain);
     } else check('word origins loaded', false, 'still loading');
     // writing and reading back
     var S = ['Hwæt! We Gardena in geardagum þeodcyninga þrym gefrunon.', 'Whan that Aprill with his shoures soote the droghte of March hath perced to the roote', 'To be, or not to be, that is the question: whether tis nobler in the mind to suffer'];
-    for (var sc2 of Object.keys(ET.SCRIPTS)) for (var s of S) {
+    var SA = ['To be, or not to be, that is the question.', 'Larry Dalton wrote this studio. The quick brown fox jumps over the lazy dog.'];
+    for (var sc2 of Object.keys(ET.SCRIPTS)) for (var s of (sc2 === 'shavian' || sc2 === 'deseret' ? SA : S)) {
       var st = ET.scriptText(s, sc2), svg = ET.render(st, { script: sc2, size: 40, width: 900 }), r = ET.readSVG(svg);
       check('SVG read-back, ' + ET.SCRIPTS[sc2].name + ': ' + s.slice(0, 30) + '…', r.ok && norm(r.text) === norm(st) && r.script === sc2, r.text);
       for (var fmt of ['png', 'jpeg']) {

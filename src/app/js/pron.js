@@ -196,8 +196,18 @@ ET.speakIPA = function (ipa, period, speed) {
   return runEspeak(['-v', v, '-s', String(speed || 140), '-w', '/out.wav', words], '/out.wav').then(function (b) { return { wav: b, ph: m.ph, dropped: m.dropped, voice: v }; });
 };
 /* eSpeak's own IPA for modern English text (British voice) */
-ET.espeakIPA = function (text) {
-  return runEspeak(['-q', '--ipa', '--phonout', '/o.txt', '-v', 'en', String(text)], '/o.txt', 'utf8').then(function (s) { return s.trim().replace(/\s+/g, ' '); });
+ET.espeakIPA = function (text, voice) {
+  return runEspeak(['-q', '--ipa', '--phonout', '/o.txt', '-v', voice || 'en', String(text)], '/o.txt', 'utf8').then(function (s) { return s.trim().replace(/\s+/g, ' '); });
+};
+/* version 1.1.1: Scots (eSpeak's Scottish English voice), Anglish (modern) and the Shavian and Deseret alphabets */
+ET.VARIETY_VOICE = { sco: 'en-gb-scotland', ang: 'en', alpha: 'en' };
+ET.varietyText = function (text, period) {
+  if (period === 'alpha' && ET.fromAlphabet) { var sh = /[\u{10450}-\u{1047F}]/u.test(text), de = /[\u{10400}-\u{1044F}]/u.test(text); if (sh) return ET.fromAlphabet(text, 'shavian').text; if (de) return ET.fromAlphabet(text, 'deseret').text; }
+  if (period === 'sco') return String(text).replace(/\bA\b(?=\s+[a-z])/g, 'Ah');   // Scots A = I, said "ah"
+  return String(text);
+};
+ET.speakText = function (text, voice, speed) {
+  return runEspeak(['-v', voice || 'en', '-s', String(speed || 140), '-w', '/out.wav', String(text)], '/out.wav').then(function (b) { return { wav: b, dropped: [], voice: voice }; });
 };
 
 /* ================================================================ IPA for a word or a text in a period */
@@ -210,6 +220,11 @@ ET.wordIPA = function (word, period) {
   return null;
 };
 ET.textIPA = function (text, period) {
+  if (ET.VARIETY_VOICE[period]) {
+    var plain = ET.varietyText(text, period), ws = ET.tokens(plain).filter(function (t) { return ET.isWord(t.t); }).map(function (t) { return t.t; }), voice = ET.VARIETY_VOICE[period];
+    return ET.espeakIPA(ws.join(' , '), voice).then(function (s) { var got = s.split(/\s*,\s*|\s+/).filter(Boolean), src = 'eSpeak NG (' + (voice === 'en-gb-scotland' ? 'Scottish English voice' : 'British') + ')';
+      return { ipa: s.replace(/\s*,\s*/g, ' '), plain: plain, voice: voice, words: got.length === ws.length ? ws.map(function (w, i) { return { w: w, ipa: got[i], src: src }; }) : [{ w: plain, ipa: s, src: src }] }; });
+  }
   var words = ET.tokens(text).filter(function (t) { return ET.isWord(t.t); }).map(function (t) { return t.t; });
   if (period === 'oe' || period === 'me') {
     var parts = words.map(function (w) { var r = ET.wordIPA(w, period); return { w: w, ipa: r.ipa, src: r.src }; });
