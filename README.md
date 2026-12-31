@@ -15,6 +15,19 @@ Shift, Scots and Yola, secret slang, Australian English, spelling-reform alphabe
 | Middle English | c. 1150-1500 | London English of the late 1300s, spelled as in the Wycliffe Bible |
 | Early Modern English | c. 1500-1700 | Shakespeare and the King James Bible: thou/thee, -est and -eth, no "do" |
 
+## New in 1.1.1: every English everywhere, and the slang to the max
+
+- **Translate** now has every variety on its From and To buttons: Anglish, Scots, Yola, Cockney rhyming slang, back slang,
+  Polari, thieves' cant, convict flash, Basic English, Shavian, Deseret, American and 1906 spelling, in any direction and
+  through Old, Middle and Early Modern English (Shakespeare into Scots, Old English into Anglish)
+- **Dictionary** searches the Anglish wordbook, Scots, Yola, all the slang, Australian words, Basic English and 22,000 word histories
+- **Write** has Shavian and Deseret, read back exactly from SVG and from PNG and JPEG pictures
+- **Examples** can show each verse in a variety too; **Pronounce** has Scots (eSpeak NG's Scottish voice), Anglish and the alphabets
+- **Secret slang** now holds about 1,500 entries: the studio's lists plus four public-domain glossaries (Hotten's rhyming
+  and back slang, 1874; Vaux's flash language, 1812; B. E.'s Canting Crew, c. 1698; Grose, 1811), with back slang added
+  and word forms handled (wives, talking)
+- Self-test: 169 checks
+
 ## New in 1.1: where English words came from, and the Englishes it nearly became
 
 | | |
@@ -96,7 +109,7 @@ just apart, so each stays a separate shape for the reader.
 
 ## Checked
 
-- Self-test page: 138 checks (50 translations, 30 for the 1.1 features, dictionary lookups, held-out accuracy recomputed live, IPA, speech,
+- Self-test page: 169 checks (50 translations, 61 for the 1.1 features, dictionary lookups, held-out accuracy recomputed live, IPA, speech,
   SVG/PNG/JPEG read-back in every script)
 - `node test/tr.js`: 51 translation cases; `node test/robust.js`: 11,085 translations in every direction without an error
 - `node test/exhaustive.js 20`: 100 real verses in all five scripts, 4 sizes, 4 styles, PNG and JPEG at 1x and 2x:
@@ -105,7 +118,7 @@ just apart, so each stays a separate shape for the reader.
 
 ## Install
 
-Download `EnglishThroughTimeStudio-Setup.exe` (version 1.1.0) from Releases and run it, or unzip `EnglishThroughTimeStudio-Package.zip`
+Download `EnglishThroughTimeStudio-Setup.exe` (version 1.1.1) from Releases and run it, or unzip `EnglishThroughTimeStudio-Package.zip`
 and double-click `Install.cmd`. Installs for your Windows account only (no administrator rights), starts at sign-in
 and is verified over HTTP; a failed install restores the previous version.
 
