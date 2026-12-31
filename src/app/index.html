@@ -11,12 +11,12 @@
 @font-face { font-family: 'ETBL'; src: url('fonts/ETBL.ttf') format('truetype'); }
 @font-face { font-family: 'ETUN'; src: url('fonts/ETUN.ttf') format('truetype'); }
 @font-face { font-family: 'ETRU'; src: url('fonts/ETRU.ttf') format('truetype'); }
-@font-face { font-family: 'ETSH'; src: url('fonts/NotoSansShavian-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'ETDE'; src: url('fonts/NotoSansDeseret-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'ETSH'; src: url('fonts/ETSH.ttf') format('truetype'); }
+@font-face { font-family: 'ETDE'; src: url('fonts/ETDE.ttf') format('truetype'); }
 :root { --bg:#100e0b; --panel:#1a1713; --panel2:#24201a; --line:#3a3226; --text:#f1eadb; --dim:#a69a86; --acc:#b8862f; --acc2:#e2b65c; --red:#b04030; --ok:#6fb37f; --warn:#d9a441; --bad:#e0605a; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 "Segoe UI", system-ui, sans-serif; }
-.ca { font-family:ETCA, Georgia, serif; } .fe { font-family:ETFE, ETCA, serif; } .bl { font-family:ETBL, ETCA, serif; } .un { font-family:ETUN, ETCA, serif; } .ru { font-family:ETRU, ETCA, serif; }
+.ca { font-family:ETCA, Georgia, serif; } .sh { font-family:ETSH, ETCA, serif; } .de { font-family:ETDE, ETCA, serif; } .fe { font-family:ETFE, ETCA, serif; } .bl { font-family:ETBL, ETCA, serif; } .un { font-family:ETUN, ETCA, serif; } .ru { font-family:ETRU, ETCA, serif; }
 header { display:flex; align-items:center; gap:14px; padding:10px 18px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,#2b1e0e,#100e0b 60%); }
 header .mark { font:34px ETCA, serif; color:var(--acc2); line-height:1; letter-spacing:2px; }
 header h1 { margin:0; font:600 21px ETCA, Georgia, serif; letter-spacing:.4px; }
@@ -52,7 +52,7 @@ label.ck { display:inline-flex; gap:5px; align-items:center; color:var(--dim); f
 .note { font-size:12px; color:var(--dim); border-left:3px solid var(--acc); padding:4px 8px; margin:8px 0; background:#1f1a12; }
 .lat { font:15px Consolas, monospace; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; word-break:break-word; white-space:pre-wrap; }
 .big { font-size:24px; line-height:1.6; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px; word-break:break-word; white-space:pre-wrap; min-height:48px; }
-.big:not(.fe):not(.bl):not(.un):not(.ru) { font-family:ETCA, Georgia, serif; }
+.big:not(.fe):not(.bl):not(.un):not(.ru):not(.sh):not(.de):not(.alpha) { font-family:ETCA, Georgia, serif; }
 table { width:100%; border-collapse:collapse; font-size:13px; }
 th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
 th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.8px; }
@@ -241,11 +241,11 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
 <div class="view" id="v-dict">
   <section>
     <h2>Dictionary</h2>
-    <div class="row"><div class="seg" id="dlang"><button data-l="oe" class="on">Old English</button><button data-l="me">Middle English</button></div>
-      <div class="seg" id="ddir"><button data-d="old" class="on">Old word → English</button><button data-d="en">English word → old</button></div>
+    <div class="row"><div class="seg" id="dlang"></div>
+      <div class="seg" id="ddir"></div>
       <span class="hint" id="dcount"></span></div>
     <input type="search" id="dq" placeholder="cyning, hwæt, heofon … or king, love, heaven" value="cyning">
-    <div class="hint" style="margin-top:6px">Old spellings are matched loosely: ð = þ, ƿ = w, macrons and dots are ignored; in Middle English y = i, u = v, ȝ = y, and doubled letters count once. Inflected forms are found too (heofonum → heofon).</div>
+    <div class="hint" id="dhint" style="margin-top:6px">Old spellings are matched loosely: ð = þ, ƿ = w, macrons and dots are ignored; in Middle English y = i, u = v, ȝ = y, and doubled letters count once. Inflected forms are found too (heofonum → heofon).</div>
   </section>
   <section><div id="dres"></div></section>
 </div>
@@ -533,6 +533,8 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
       <tr><td>Middle English</td><td>c. 1150&ndash;1500</td><td>London English of the late 1300s, spelled as in the Wycliffe Bible</td></tr>
       <tr><td>Early Modern English</td><td>c. 1500&ndash;1700</td><td>the English of Shakespeare and the King James Bible: thou/thee, -est and -eth, no "do"</td></tr>
     </table>
+    <h3>New in version 1.1.1</h3>
+    <p class="hint">Every variety (Anglish, Scots, Yola, the slangs, Basic English, Shavian, Deseret and the spellings) is in the main Translate page, in any direction and through Old, Middle and Early Modern English; the Dictionary searches all of the word lists and word histories; Write has Shavian and Deseret, read back from SVG, PNG and JPEG; Examples can show each verse in a variety; Pronounce has Scots (eSpeak's Scottish voice), Anglish and the alphabets; and the slang lists now include about 1,400 entries from four public-domain glossaries, with back slang added.</p>
     <h3>New in version 1.1</h3>
     <p class="hint">Anglish (English with only Germanic words), word family trees back to Proto-Indo-European with Grimm's Law, a "how English is your English" meter, the Great Vowel Shift heard stage by stage, Scots and Yola (with a note on Fingallian), Cockney rhyming slang, Polari, thieves' cant and the convicts' flash language, how Australian English formed, the Shavian and Deseret alphabets, Webster's American spelling and the 1906 simplified spelling, and Basic English's 850 words. Word origins come from Wiktionary; where the studio uses its own word lists (Scots, slang, Australian words, Basic English swaps, the first-choice Anglish words) it says so. Machine-made renderings are rough guides, not the work of a native speaker or scholar.</p>
     <h3>How the translator works</h3>
@@ -546,6 +548,7 @@ footer { color:var(--dim); font-size:12px; padding:6px 18px 16px; border-top:1px
       <li>Modern English pronouncing dictionary: CMUdict (<a href="licenses/CMUdict-BSD.txt">BSD</a>)</li>
       <li>Fonts: Cardo, IM FELL English, UnifrakturMaguntia, Uncial Antiqua, Noto Sans Runic (SIL Open Font Licence: <a href="licenses/cardo-OFL.txt">Cardo</a>, <a href="licenses/imfellenglish-OFL.txt">Fell</a>, <a href="licenses/unifrakturmaguntia-OFL.txt">Unifraktur</a>, <a href="licenses/uncial-OFL.txt">Uncial</a>, <a href="licenses/notosansrunic-OFL.txt">Noto</a>); letters missing from a face (wynn, yogh, ⁊ and others) are borrowed from Cardo</li>
       <li>Version 1.1 word origins, Scots and Yola words: English Wiktionary etymologies via etymology-db (CC BY-SA); Anglish swaps: the Anglish Moot's English Wordbook (CC BY-SA) &mdash; <a href="licenses/Anglish-Moot-CC-BY-SA.txt">details</a></li>
+      <li>Version 1.1.1 slang glossaries (public domain, Project Gutenberg texts via GITenberg): J. C. Hotten, The Slang Dictionary (1874: rhyming slang and back slang); J. H. Vaux, A Vocabulary of the Flash Language (1812); B. E., A New Dictionary of the Canting Crew (c. 1698); F. Grose, Dictionary of the Vulgar Tongue (1811). Only entries with a short gloss are used as swaps.</li>
       <li>Basic English: C. K. Ogden's 850-word list (1930); Shavian and Deseret: Noto Sans Shavian and Noto Sans Deseret (<a href="licenses/notosans-shavian-deseret-OFL.txt">OFL</a>)</li>
       <li>Text shaping: HarfBuzz (<a href="licenses/harfbuzzjs-MIT.txt">MIT</a>); speech: eSpeak NG (<a href="licenses/eSpeak-NG-NOTICE.txt">GPL-3.0</a>)</li>
     </ul>
