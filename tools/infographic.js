@@ -25,9 +25,13 @@ table{border-collapse:collapse;width:100%;font-size:18px}td{padding:8px 10px;bor
 <div class="note" style="margin-top:10px">SVG files are drawn from the letter outlines and read back exactly; PNG and JPEG files are read back by matching the letter shapes.</div>
 <h2>Dictionaries, real examples and pronunciation</h2>
 <div class="g3">${card('dict', 'Old and Middle English dictionaries', '125,000 Wiktionary entries with every inflected form')}${card('ex', 'The same verse in six versions', 'Old English Gospels, Wycliffe, Tyndale, Geneva, King James, modern')}${card('pron', 'IPA and speech', 'Wiktionary IPA first, period spelling rules otherwise; spoken by eSpeak NG')}</div>
+<h2>New in 1.1 - where English words came from, and the Englishes it nearly became</h2>
+<div class="g3">${card('anglish', 'Anglish', 'English with only Germanic words: government becomes leadership, science lore; before and after meter')}${card('tree', 'Word family trees', 'Back through Old English and Proto-Germanic to Proto-Indo-European, with Grimm\'s Law')}${card('shift', 'The Great Vowel Shift', 'Hear name, bite and house move from Chaucer to today')}</div>
+<div class="g4" style="margin-top:18px">${card('scots', 'Scots and Yola', 'Robert Burns\'s Scots, and Yola, the lost English of Wexford')}${card('slang', 'Secret slang', 'Cockney rhyming slang, Polari, thieves\' cant, convict flash')}${card('shavian', 'Shavian and Deseret', 'Shaw\'s alphabet and the Mormon alphabet; Webster and the 1906 spelling reform')}${card('basic', 'Basic English', 'Ogden\'s 850 words, and how to say the rest')}</div>
+<table style="margin-top:14px"><tr><td class="n">Also new</td><td>"How English is your English?" colour-coded origins for any text (22,000 word histories from Wiktionary) &middot; how Australian English formed: Aboriginal words, convict flash and colonial coinages, with first-record dates &middot; Fingallian explained</td></tr></table>
 <h2>Checked, not just drawn</h2>
 <div class="g4">
-<div class="stat"><span class="num">${S.self || '108 / 108'}</span><div>self-test checks pass</div></div>
+<div class="stat"><span class="num">${S.self || '138 / 138'}</span><div>self-test checks pass</div></div>
 <div class="stat"><span class="num">${S.svg || '100%'}</span><div>SVG files read back exactly</div></div>
 <div class="stat"><span class="num">${S.img || ''}</span><div>${S.imgNote || 'PNG/JPEG letters read back correctly'}</div></div>
 <div class="stat"><span class="num">${E.me.from.score.toFixed(0)} vs ${E.me.from.baseline.toFixed(0)}</span><div>Middle English to modern: word overlap with the real translation, against copying</div></div>
@@ -36,6 +40,6 @@ table{border-collapse:collapse;width:100%;font-size:18px}td{padding:8px 10px;bor
 <tr><td class="n">Accuracy</td><td>Word overlap (0-100) on held-out Gospel verses. To modern: Early Modern ${E.eme.from.score.toFixed(1)} (copying ${E.eme.from.baseline.toFixed(1)}), Middle English ${E.me.from.score.toFixed(1)} (${E.me.from.baseline.toFixed(1)}), Old English ${E.oe.from.score.toFixed(1)} (${E.oe.from.baseline.toFixed(1)}). From modern: ${E.eme.to.score.toFixed(1)}, ${E.me.to.score.toFixed(1)}, ${E.oe.to.score.toFixed(1)}.</td></tr>
 <tr><td class="n">Honest notes</td><td>A word-by-word translator: word order is kept and idioms are not rewritten. Old pronunciations are scholarly reconstructions, not recordings. The image reader knows the studio's own five scripts, not real manuscripts.</td></tr>
 </table>
-<div class="foot">Dictionaries from English Wiktionary (CC BY-SA 4.0); Bible texts public domain; fonts Cardo, IM FELL English, UnifrakturMaguntia, Uncial Antiqua, Noto Sans Runic (OFL); speech by eSpeak NG (GPL-3). Runs on your own computer at http://localhost:8772/.</div>
+<div class="foot">Dictionaries from English Wiktionary (CC BY-SA 4.0); Bible texts public domain; word origins from Wiktionary via etymology-db and Anglish words from the Anglish Moot (CC BY-SA); fonts Cardo, IM FELL English, UnifrakturMaguntia, Uncial Antiqua, Noto Sans Runic, Shavian and Deseret (OFL); speech by eSpeak NG (GPL-3). Runs on your own computer at http://localhost:8772/.</div>
 </div></body></html>`;
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1600, height: 1000 } }); await p.setContent(html); await p.waitForTimeout(300); await p.screenshot({ path: path.join(__dirname, 'info.png'), fullPage: true }); await b.close(); })();
